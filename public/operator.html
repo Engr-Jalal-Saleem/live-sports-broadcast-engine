@@ -116,7 +116,38 @@
       </div>
 
       <div class="card">
-        <h2>Live Bilingual Commentary Feed (English + پاکستانی اردو)</h2>
+        <h2>Pro Broadcast Director — Dynamic Stats, VFX/SFX Soundboard &amp; Live English TTS</h2>
+        <div class="row">
+          <span style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase">Stats Deck:</span>
+          <button class="btn-green" onclick="post('/api/stage',{stage:'auto'})">🔄 Auto-Rotate (10s)</button>
+          <button onclick="post('/api/stage',{stage:'worm'})">📈 Win Prob &amp; Worm</button>
+          <button onclick="post('/api/stage',{stage:'wagon'})">🎯 Wagon Wheel</button>
+          <button onclick="post('/api/stage',{stage:'insights'})">⚡ Match Insights</button>
+        </div>
+        <div class="row">
+          <span style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase">VFX + SFX:</span>
+          <button class="btn-amber" onclick="post('/api/vfx/trigger',{type:'SIX'})">💥 SIX VFX+SFX</button>
+          <button class="btn-blue" onclick="post('/api/vfx/trigger',{type:'FOUR'})">🔥 FOUR VFX+SFX</button>
+          <button class="btn-red" onclick="post('/api/vfx/trigger',{type:'WICKET'})">🚨 WICKET VFX+SFX</button>
+          <button class="btn-green" onclick="post('/api/vfx/trigger',{type:'CTA',playSfx:false})">📣 Like/Sub CTA</button>
+          <button onclick="post('/api/vfx/trigger',{type:'CHEER'})">👏 Crowd Cheer</button>
+        </div>
+        <div class="row">
+          <input id="speakInput" type="text" placeholder="Type any live English commentary line to speak on YouTube &amp; Facebook now..." />
+          <button class="btn-blue" onclick="speakLive()">🎙 Speak Live (EN)</button>
+        </div>
+        <div class="row">
+          <span style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase">Live Poll:</span>
+          <button class="btn-green" onclick="post('/api/poll/vote',{option:'A',count:1})">+1 Team A</button>
+          <button class="btn-green" onclick="post('/api/poll/vote',{option:'A',count:10})">+10 Team A</button>
+          <button class="btn-blue" onclick="post('/api/poll/vote',{option:'B',count:1})">+1 Team B</button>
+          <button class="btn-blue" onclick="post('/api/poll/vote',{option:'B',count:10})">+10 Team B</button>
+          <button class="btn-red" onclick="post('/api/poll/reset')">Reset Poll</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Live English Commentary Feed (Real-Time)</h2>
         <div class="comm-list" id="commList"></div>
       </div>
 
@@ -241,8 +272,16 @@
       $('schedBox').textContent = JSON.stringify(r.scheduler || r, null, 2);
     }
     async function testTts() {
-      $('rtmpBox').textContent = 'Synthesizing real edge-tts (Pakistani Urdu)...';
-      const r = await post('/api/audio/test-tts', { language: 'ur', enqueue: true });
+      $('rtmpBox').textContent = 'Synthesizing real edge-tts (English)...';
+      const r = await post('/api/audio/test-tts', { language: 'en', enqueue: true });
+      $('rtmpBox').textContent = JSON.stringify(r, null, 2);
+    }
+    async function speakLive() {
+      const text = $('speakInput').value.trim();
+      if (!text) return;
+      $('rtmpBox').textContent = 'Speaking live via en-GB-RyanNeural...';
+      const r = await post('/api/audio/speak', { text });
+      $('speakInput').value = '';
       $('rtmpBox').textContent = JSON.stringify(r, null, 2);
     }
     async function runDryRun() {
@@ -307,7 +346,7 @@
       $('kpiVotes').textContent = `${sum} total votes`;
 
       const list = (d.commentary || []).slice(0, 6);
-      $('commList').innerHTML = list.map((c) => `<div class="comm-item"><div class="en">${c.en || ''}</div><div class="ur">${c.ur || ''}</div></div>`).join('');
+      $('commList').innerHTML = list.map((c) => `<div class="comm-item"><div class="en">${c.en || ''}</div></div>`).join('');
     }
 
     async function refreshMeta() {

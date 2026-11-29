@@ -183,6 +183,63 @@ app.post('/api/preset/reset', (_req, res) => {
   res.json({ ok: true });
 });
 
+app.post('/api/vfx/trigger', (req, res) => {
+  const { type = 'SIX', label, sublabel, playSfx = true } = req.body || {};
+  const t = String(type || 'SIX').toUpperCase();
+  const defaults = {
+    SIX: { label: 'MAXIMUM SIX!', sublabel: 'HUGE HIT INTO THE CROWD!', sfx: 'SIX' },
+    FOUR: { label: 'CRACKING FOUR!', sublabel: 'PIERCES THE INFIELD!', sfx: 'FOUR' },
+    WICKET: { label: 'BIG WICKET!', sublabel: 'BREAKTHROUGH FOR THE BOWLING SIDE!', sfx: 'WICKET' },
+    CTA: { label: 'LIKE • FOLLOW • SUBSCRIBE!', sublabel: 'TYPE 1 OR 2 IN LIVE CHAT TO VOTE NOW!', sfx: null },
+    CHEER: { label: 'CROWD GOES WILD!', sublabel: 'ELECTRIC ATMOSPHERE IN THE STADIUM!', sfx: 'SIX' }
+  };
+  const cfg = defaults[t] || defaults.SIX;
+  stateManager.uiState.stinger = {
+    type: t,
+    label: label || cfg.label,
+    sublabel: sublabel || cfg.sublabel,
+    ts: Date.now()
+  };
+  if (playSfx && cfg.sfx && audioMixer && typeof audioMixer.triggerSFX === 'function') {
+    try { audioMixer.triggerSFX(cfg.sfx); } catch (_) {}
+  }
+  stateManager.emitState();
+  res.json({ ok: true, stinger: stateManager.uiState.stinger });
+});
+
+app.post('/api/audio/speak', async (req, res) => {
+  const text = String(req.body?.text || '').trim();
+  if (!text) return res.status(400).json({ ok: false, error: 'text is required' });
+  try {
+    const synthesis = await commentaryEngine.synthesizeText(text, 'en', { enqueue: true, priority: 'high' });
+    stateManager.commentaryFeed.unshift({
+      id: `live-speak-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      eventKey: 'LIVE',
+      language: 'en',
+      mode: 'en',
+      en: text,
+      ur: '',
+      spokenText: text,
+      audioUrl: synthesis?.audioUrl || null
+    });
+    if (stateManager.commentaryFeed.length > 25) stateManager.commentaryFeed.pop();
+    stateManager.emitState();
+    res.json({ ok: true, synthesis });
+  } catch (err) {
+    res.status(502).json({ ok: false, error: err.message });
+  }
+});
+
+app.post('/api/poll/reset', (_req, res) => {
+  stateManager.state.poll.optionA.votes = 0;
+  stateManager.state.poll.optionB.votes = 0;
+  stateManager.pollVotesByVoter.clear();
+  stateManager.chatPollMeta.uniqueVoters = 0;
+  stateManager.emitState();
+  res.json({ ok: true, poll: stateManager.state.poll });
+});
+
 app.post('/api/rtmp/start', (req, res) => {
   const { profile = 'landscape', targets = [] } = req.body || {};
   const status = rtmpStreamer.startStream(profile, targets);
@@ -196,11 +253,12 @@ app.post('/api/rtmp/stop', (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
+  try { stateManager.setCommentaryLanguage(process.env.COMMENTARY_LANGUAGE || 'en'); } catch (_) {}
   try { cricketFeed.setMode(process.env.FEED_MODE || 'auto'); } catch (e) { console.error('[feed]', e.message); }
   try { if (autoRunner.enabled) autoRunner.start(); } catch (e) { console.error('[autoRunner]', e.message); }
   try { if (chatPoller.isConfigured()) chatPoller.start(); } catch (e) { console.error('[chat]', e.message); }
 
-  // Periodic bilingual live score anchor when streaming so 24/7 broadcast never goes silent during breaks/stumps
+  // Periodic English-only live broadcast anchor with dynamic stats + viewer engagement CTAs
   let anchorTurn = 0;
   setInterval(() => {
     try {
@@ -209,17 +267,24 @@ server.listen(PORT, HOST, () => {
       if (!anyLive) return;
       const audioSt = audioMixer.getStatus();
       const lastMs = audioSt.lastTtsAt ? Date.parse(audioSt.lastTtsAt) : 0;
-      if (Date.now() - lastMs < 38000 || audioSt.queuedTtsCount > 0) return;
+      if (Date.now() - lastMs < 35000 || audioSt.queuedTtsCount > 0) return;
       const m = stateManager.state;
       const bat = m.teams.batting;
       const bowl = m.teams.bowling;
       const ov = m.derived?.oversText || `${bat.overs}.${bat.ballsInOver}`;
-      const lang = anchorTurn % 2 === 0 ? 'ur' : 'en';
+      const crr = m.derived?.crr || '0.00';
+      const winA = m.derived?.winProbability?.batting ?? 50;
+      const striker = m.batters?.[0];
+      const bowler = m.bowler;
+      const scripts = [
+        `Live cricket update! ${bat.name} are ${bat.runs} for ${bat.wickets} after ${ov} overs against ${bowl.name}, scoring at ${crr} runs per over. Hit that like button and subscribe for twenty four seven live cricket!`,
+        `${striker ? `${striker.name} is on ${striker.runs} off ${striker.balls} balls` : `${bat.name} are at the crease`}, with ${bowler ? `${bowler.name} returning ${bowler.wickets} for ${bowler.runs}` : `${bowl.name} bowling tightly`}. Drop a comment and share this live stream with your friends!`,
+        `Our live match predictor currently gives ${bat.name} a ${winA} percent chance. Who do you back to win? Type 1 for ${bat.name} or 2 for ${bowl.name} in the live chat right now to move the poll bar!`,
+        `Welcome to everyone just tuning in! Follow, like, and subscribe so you never miss a ball of ${m.tournament || 'live international cricket'}. Stay locked in for ball by ball commentary and instant stats!`
+      ];
+      const text = scripts[anchorTurn % scripts.length];
       anchorTurn += 1;
-      const text = lang === 'ur'
-        ? `براہِ راست کرکٹ اپڈیٹ! ${bat.name} کا اسکور ${bat.runs} رنز ${bat.wickets} وکٹوں کے نقصان پر ${ov} اوورز میں۔ لائیو چیٹ میں ایک یا دو لکھ کر اپنا ووٹ دیں!`
-        : `Live cricket update! ${bat.name} are ${bat.runs} for ${bat.wickets} after ${ov} overs against ${bowl.name}. Type 1 or 2 in live chat to vote in our live poll!`;
-      commentaryEngine.synthesizeText(text, lang, { enqueue: true, priority: 'normal' }).catch(() => {});
+      commentaryEngine.synthesizeText(text, 'en', { enqueue: true, priority: 'normal' }).catch(() => {});
     } catch (_) {}
   }, 15000).unref();
 
