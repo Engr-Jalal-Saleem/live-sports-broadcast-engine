@@ -236,6 +236,23 @@ class CricbuzzWebProvider {
     const statusText = String(header.status || mini.status || header.state || 'LIVE').toUpperCase();
     const venue = header.venue ? `${header.venue.name || ''}${header.venue.city ? `, ${header.venue.city}` : ''}` : undefined;
 
+    // Extract latest real ball-by-ball commentary line if present in embedded flight JSON
+    let latestCommentaryEn = null;
+    const commRe = /"commText":"((?:[^"\\]|\\.)*)"/g;
+    let cm;
+    while ((cm = commRe.exec(text))) {
+      const cleaned = cm[1]
+        .replace(/\\u003c[^\\]*?\\u003e/g, '')
+        .replace(/<[^>]+>/g, '')
+        .replace(/\\n/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (cleaned.length >= 25 && !/^1[0-9]:|^0[0-9]:|^2[0-3]:/.test(cleaned)) {
+        latestCommentaryEn = cleaned.length > 155 ? `${cleaned.slice(0, 152)}...` : cleaned;
+        break;
+      }
+    }
+
     const patch = {
       matchId: String(matchId),
       provider: this.name,
@@ -276,6 +293,7 @@ class CricbuzzWebProvider {
       bowler,
       currentOver,
       previousOver,
+      latestCommentaryEn,
       lastWicketText: mini.lastWicket || null,
       sourceUpdatedAt: mini.responseLastUpdated ? new Date(Number(mini.responseLastUpdated) * 1000).toISOString() : null,
       _balls: balls

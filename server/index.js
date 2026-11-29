@@ -14,6 +14,10 @@ const { AutoRunner } = require('./scheduler/autoRunner');
 const { YouTubeChatPoller } = require('./chat/youtubeChatPoller');
 const { createDataAndSchedulerRouter } = require('./routes/dataAndScheduler');
 const { createStreamingAndAudioRouter } = require('./routes/streamingAndAudio');
+const { createPublishingAndOpsRouter } = require('./routes/publishingAndOps');
+const { PublishingPackager } = require('./publishing/thumbnailAndSeo');
+const { HighlightClipper } = require('./highlights/highlightClipper');
+const { SheetsTracker } = require('./integrations/sheetsTracker');
 
 const PORT = Number(process.env.PORT || 4040);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -22,6 +26,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
+app.use('/highlights', express.static(path.join(__dirname, '..', 'highlights')));
 
 const commentaryEngine = new AICommentaryEngine();
 const stateManager = new MatchStateManager(commentaryEngine);
@@ -29,9 +34,29 @@ const cricketFeed = new HybridCricketFeed(stateManager);
 const audioMixer = new BroadcastAudioMixer();
 const rtmpStreamer = new CloudRTMPStreamer(PORT, { audioMixer, commentary: commentaryEngine });
 const chatPoller = new YouTubeChatPoller({ stateManager });
+const publishingPackager = new PublishingPackager();
+const sheetsTracker = new SheetsTracker();
+const highlightClipper = new HighlightClipper({
+  stateManager,
+  onClipCreated: (clip) => sheetsTracker.logHighlightClip(clip)
+});
+
 const autoRunner = new AutoRunner({
   stateManager,
   feed: cricketFeed,
+  onMatchSwitch: (match, meta) => {
+    publishingPackager.generateMatchPackage(stateManager.state).catch(() => {});
+    sheetsTracker.logSchedule({
+      matchId: match?.id,
+      title: match?.title,
+      tournament: match?.tournament,
+      format: match?.format,
+      status: match?.status,
+      priority: meta?.priority,
+      provider: match?.provider,
+      autoSelected: true
+    }).catch(() => {});
+  },
   onEnsureStreamsRunning: () => {
     try {
       rtmpStreamer.startStream('landscape', []);
@@ -41,6 +66,7 @@ const autoRunner = new AutoRunner({
 });
 app.use(createDataAndSchedulerRouter({ stateManager, feed: cricketFeed, autoRunner, chatPoller }));
 app.use(createStreamingAndAudioRouter({ stateManager, commentary: commentaryEngine, audioMixer, rtmpStreamer }));
+app.use(createPublishingAndOpsRouter({ stateManager, publishingPackager, highlightClipper, sheetsTracker, rtmpStreamer, audioMixer }));
 
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });

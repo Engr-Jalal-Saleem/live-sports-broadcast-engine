@@ -54,9 +54,9 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;font-family:'Ra
 .pl .on{color:#fde047}
 #poll{height:42px;border-radius:21px;overflow:hidden;display:flex;border:2px solid #fff4;font-size:20px;font-weight:700;margin:4px 0 10px}
 #poll div{display:flex;align-items:center;padding:0 12px;white-space:nowrap;transition:width .5s}#pa{background:#059669}#pb{background:#2563eb;justify-content:flex-end}
-#comm{background:#000c;border-radius:14px;padding:10px 16px;text-align:center}
-#comm .en{font-size:20px;font-weight:600;color:#e2e8f0}
-#comm .ur{font-family:'Noto Nastaliq Urdu',serif;direction:rtl;font-size:27px;line-height:1.9;color:#fde047;margin-top:2px}
+#comm{background:#000c;border-radius:14px;padding:8px 14px;text-align:center;max-height:142px;overflow:hidden}
+#comm .en{font-size:18px;font-weight:600;color:#e2e8f0;line-height:1.25;max-height:46px;overflow:hidden}
+#comm .ur{font-family:'Noto Nastaliq Urdu',serif;direction:rtl;unicode-bidi:plaintext;font-size:23px;line-height:1.95;color:#fde047;margin-top:4px;max-height:74px;overflow:hidden}
 #ticker{position:absolute;left:0;right:0;bottom:0;height:46px;background:#dc2626;font-size:22px;font-weight:700;display:flex;align-items:center;padding:0 16px;white-space:nowrap;overflow:hidden}
 </style></head><body>
 <div id="stage">
@@ -80,7 +80,7 @@ function render(d,skew){
   $('scores').innerHTML=`<div class="sc bat">${UI.flagImg(b,'flag')}<div class="n"><div class="nm">${b.name}</div><div class="sub">BATTING • ${m.derived.oversText} OV</div></div><div class="big">${b.runs}-${b.wickets}</div></div>
   <div class="sc bowl">${UI.flagImg(w,'flag')}<div class="n"><div class="nm">${w.name}</div><div class="sub">BOWLING</div></div><div class="big" style="${wScore==='YET TO BAT'?'font-size:26px':''}">${wScore}</div></div>`;
   const p=UI.eventPill(d,skew);$('event').className=p.cls;$('event').textContent=p.text;
-  const po=m.previousOver,co=m.currentOver,pl=m.poll,tot=(pl.optionA.votes+pl.optionB.votes)||1,pa=Math.round(pl.optionA.votes/tot*100);
+  const po=m.previousOver,co=m.currentOver,pl=m.poll,sum=pl.optionA.votes+pl.optionB.votes,pa=sum===0?50:Math.round(pl.optionA.votes/sum*100);
   const bt=(m.batters||[]).map(x=>`<div class="pl">${UI.avatar(x,b.primaryColor)}<div class="t"><div class="nm ${x.onStrike?'on':''}">${x.onStrike?'🏏 ':''}${x.name}</div><div class="ms">4s ${x.fours} • 6s ${x.sixes} • SR ${x.sr||'0.0'}</div></div><div class="r">${x.runs}<small>(${x.balls})</small></div></div>`).join('');
   const bo=m.bowler?`<div class="pl bw">${UI.avatar(m.bowler,w.primaryColor)}<div class="t"><div class="nm">${m.bowler.name}</div><div class="ms">BOWLER • Econ ${m.bowler.econ}</div></div><div class="r">${m.bowler.wickets}-${m.bowler.runs}<small>(${m.bowler.oversText})</small></div></div>`:'';
   const c=(d.commentary||[])[0];

@@ -38,8 +38,8 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;font-family:'Ra
 .ball.run{background:#facc15}.ball.big{background:#ef4444;color:#fff}.ball.wkt{background:#7f1d1d;color:#fff}.ball.ext{background:#fb923c}.ball.empty{background:#fff}
 /* commentary + poll in middle */
 #comm{position:absolute;left:150px;right:150px;top:336px;text-align:center;text-shadow:0 2px 6px #000}
-#comm .en{font-size:25px;font-weight:700;color:#fff;background:#000a;display:inline-block;padding:4px 14px;border-radius:8px;max-width:100%}
-#comm .ur{font-family:'Noto Nastaliq Urdu',serif;direction:rtl;font-size:26px;line-height:1.9;color:#fde047;background:#000b;display:inline-block;padding:2px 16px;border-radius:8px;margin-top:6px;max-width:100%}
+#comm .en{font-size:21px;font-weight:700;color:#fff;background:#000c;display:inline-block;padding:4px 14px;border-radius:8px;max-width:100%;max-height:58px;overflow:hidden;line-height:1.25}
+#comm .ur{font-family:'Noto Nastaliq Urdu',serif;direction:rtl;unicode-bidi:plaintext;font-size:22px;line-height:2.0;color:#fde047;background:#000c;display:inline-block;padding:2px 16px 6px;border-radius:8px;margin-top:6px;max-width:100%;max-height:60px;overflow:hidden}
 #poll{position:absolute;left:340px;right:340px;top:290px;height:34px;border-radius:18px;overflow:hidden;display:flex;background:#0008;border:2px solid #fff5;font-size:18px;font-weight:700}
 #poll div{display:flex;align-items:center;padding:0 12px;white-space:nowrap;transition:width .5s}
 #pa{background:#059669}#pb{background:#2563eb;justify-content:flex-end}
@@ -93,7 +93,7 @@ function render(d,skew){
   $('strip').innerHTML=`<span>CRR : <b>${m.derived.crr||'-'}</b></span><span class="ps">P'ship : ${m.partnership.runs}(${m.partnership.balls})</span><span class="st">${need}</span>`;
   const po=m.previousOver,co=m.currentOver;
   $('overs').innerHTML=`<div class="ov">Over ${po.number} ${UI.overChips(po)}<span class="eq">= ${po.runs}</span></div><div class="ov">Over ${co.number} ${UI.overChips(co)}<span class="eq">= ${co.runs}</span></div>`;
-  const pl=m.poll,tot=(pl.optionA.votes+pl.optionB.votes)||1,pa=Math.round(pl.optionA.votes/tot*100);
+  const pl=m.poll,sum=pl.optionA.votes+pl.optionB.votes,pa=sum===0?50:Math.round(pl.optionA.votes/sum*100);
   $('pa').style.width=pa+'%';$('pa').textContent=`${pl.optionA.label} ${pa}%`;$('pb').style.width=(100-pa)+'%';$('pb').textContent=`${100-pa}% ${pl.optionB.label}`;
   const c=(d.commentary||[])[0];
   $('comm').innerHTML=c?`<div class="en">${c.en}</div><br><div class="ur">${c.ur}</div>`:'';

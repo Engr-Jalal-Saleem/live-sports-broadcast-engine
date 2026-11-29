@@ -1229,6 +1229,36 @@ class MatchStateManager extends EventEmitter {
         timestamp: new Date().toISOString()
       };
       detectedBallEvent = this.lastBallEvent;
+    } else {
+      // Replace stale 0-0 switch placeholder or sync real latest ball-by-ball commentary from provider
+      const top = this.commentaryFeed[0];
+      const isPlaceholder = !top || String(top.id || '').startsWith('switch-');
+      const incomingEn = typeof patch.latestCommentaryEn === 'string' && patch.latestCommentaryEn.trim()
+        ? patch.latestCommentaryEn.trim()
+        : null;
+      const hasNewLiveText = incomingEn && (!top || top.en !== incomingEn);
+      if (isPlaceholder || hasNewLiveText) {
+        const oversLabel = `${bat.overs}.${bat.ballsInOver}`;
+        const enText = incomingEn || `${bat.name} are ${bat.runs}-${bat.wickets} (${oversLabel} ov) vs ${bowl.name}. ${this.state.status || ''}`.trim();
+        const urText = `براہِ راست اپڈیٹ: ${bat.name} کا اسکور ${bat.runs} رنز ${bat.wickets} وکٹوں کے نقصان پر (${oversLabel} اوورز) — مقابلہ ${bowl.name} کے خلاف جاری ہے۔`;
+        const entry = {
+          id: `live-sync-${Date.now()}`,
+          timestamp: new Date().toISOString(),
+          eventKey: 'LIVE',
+          language: this.uiState.commentaryLanguage === 'en' ? 'en' : 'ur',
+          mode: this.uiState.commentaryLanguage,
+          en: enText,
+          ur: urText,
+          spokenText: '',
+          audioUrl: null
+        };
+        if (isPlaceholder && this.commentaryFeed.length > 0) {
+          this.commentaryFeed[0] = entry;
+        } else {
+          this.commentaryFeed.unshift(entry);
+          if (this.commentaryFeed.length > 25) this.commentaryFeed.pop();
+        }
+      }
     }
 
     this.recomputeDerived();
