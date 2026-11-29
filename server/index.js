@@ -198,6 +198,30 @@ server.listen(PORT, HOST, () => {
   try { cricketFeed.setMode(process.env.FEED_MODE || 'auto'); } catch (e) { console.error('[feed]', e.message); }
   try { if (autoRunner.enabled) autoRunner.start(); } catch (e) { console.error('[autoRunner]', e.message); }
   try { if (chatPoller.isConfigured()) chatPoller.start(); } catch (e) { console.error('[chat]', e.message); }
+
+  // Periodic bilingual live score anchor when streaming so 24/7 broadcast never goes silent during breaks/stumps
+  let anchorTurn = 0;
+  setInterval(() => {
+    try {
+      const rtmpSt = rtmpStreamer.getStatus();
+      const anyLive = Boolean(rtmpSt?.landscape?.active || rtmpSt?.vertical?.active);
+      if (!anyLive) return;
+      const audioSt = audioMixer.getStatus();
+      const lastMs = audioSt.lastTtsAt ? Date.parse(audioSt.lastTtsAt) : 0;
+      if (Date.now() - lastMs < 38000 || audioSt.queuedTtsCount > 0) return;
+      const m = stateManager.state;
+      const bat = m.teams.batting;
+      const bowl = m.teams.bowling;
+      const ov = m.derived?.oversText || `${bat.overs}.${bat.ballsInOver}`;
+      const lang = anchorTurn % 2 === 0 ? 'ur' : 'en';
+      anchorTurn += 1;
+      const text = lang === 'ur'
+        ? `براہِ راست کرکٹ اپڈیٹ! ${bat.name} کا اسکور ${bat.runs} رنز ${bat.wickets} وکٹوں کے نقصان پر ${ov} اوورز میں۔ لائیو چیٹ میں ایک یا دو لکھ کر اپنا ووٹ دیں!`
+        : `Live cricket update! ${bat.name} are ${bat.runs} for ${bat.wickets} after ${ov} overs against ${bowl.name}. Type 1 or 2 in live chat to vote in our live poll!`;
+      commentaryEngine.synthesizeText(text, lang, { enqueue: true, priority: 'normal' }).catch(() => {});
+    } catch (_) {}
+  }, 15000).unref();
+
   console.log(`\n🏏 Live Sports Broadcast Engine running!`);
   console.log(`   🎛️  Operator Control Room : http://localhost:${PORT}/operator`);
   console.log(`   📺 YouTube / FB (16:9)    : http://localhost:${PORT}/broadcast/16x9`);

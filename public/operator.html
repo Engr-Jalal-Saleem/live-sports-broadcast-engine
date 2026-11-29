@@ -241,8 +241,8 @@
       $('schedBox').textContent = JSON.stringify(r.scheduler || r, null, 2);
     }
     async function testTts() {
-      $('rtmpBox').textContent = 'Synthesizing real edge-tts (Pakistani Urdu + English)...';
-      const r = await post('/api/audio/test-tts', { language: 'bilingual' });
+      $('rtmpBox').textContent = 'Synthesizing real edge-tts (Pakistani Urdu)...';
+      const r = await post('/api/audio/test-tts', { language: 'ur', enqueue: true });
       $('rtmpBox').textContent = JSON.stringify(r, null, 2);
     }
     async function runDryRun() {
