@@ -9,6 +9,11 @@ const { AICommentaryEngine } = require('./commentary/aiCommentary');
 const { MatchStateManager } = require('./state');
 const { HybridCricketFeed } = require('./feeds/cricketFeed');
 const { CloudRTMPStreamer } = require('./streamer/rtmpStreamer');
+const { BroadcastAudioMixer } = require('./audio/broadcastAudioMixer');
+const { AutoRunner } = require('./scheduler/autoRunner');
+const { YouTubeChatPoller } = require('./chat/youtubeChatPoller');
+const { createDataAndSchedulerRouter } = require('./routes/dataAndScheduler');
+const { createStreamingAndAudioRouter } = require('./routes/streamingAndAudio');
 
 const PORT = Number(process.env.PORT || 4040);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -21,7 +26,21 @@ app.use(express.static(path.join(__dirname, '..', 'public')));
 const commentaryEngine = new AICommentaryEngine();
 const stateManager = new MatchStateManager(commentaryEngine);
 const cricketFeed = new HybridCricketFeed(stateManager);
-const rtmpStreamer = new CloudRTMPStreamer(PORT);
+const audioMixer = new BroadcastAudioMixer();
+const rtmpStreamer = new CloudRTMPStreamer(PORT, { audioMixer, commentary: commentaryEngine });
+const chatPoller = new YouTubeChatPoller({ stateManager });
+const autoRunner = new AutoRunner({
+  stateManager,
+  feed: cricketFeed,
+  onEnsureStreamsRunning: () => {
+    try {
+      rtmpStreamer.startStream('landscape', []);
+      rtmpStreamer.startStream('portrait', []);
+    } catch (e) { console.error('[autoRunner] ensure streams failed:', e.message); }
+  }
+});
+app.use(createDataAndSchedulerRouter({ stateManager, feed: cricketFeed, autoRunner, chatPoller }));
+app.use(createStreamingAndAudioRouter({ stateManager, commentary: commentaryEngine, audioMixer, rtmpStreamer }));
 
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });
@@ -139,6 +158,8 @@ app.post('/api/rtmp/stop', (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
+  try { if (autoRunner.enabled) autoRunner.start(); } catch (e) { console.error('[autoRunner]', e.message); }
+  try { if (chatPoller.isConfigured()) chatPoller.start(); } catch (e) { console.error('[chat]', e.message); }
   console.log(`\n🏏 Live Sports Broadcast Engine running!`);
   console.log(`   🎛️  Operator Control Room : http://localhost:${PORT}/operator`);
   console.log(`   📺 YouTube / FB (16:9)    : http://localhost:${PORT}/broadcast/16x9`);
