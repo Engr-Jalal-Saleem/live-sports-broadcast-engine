@@ -1,0 +1,29 @@
+{
+  "name": "live-sports-broadcast-engine",
+  "version": "1.0.0",
+  "description": "Real-time Multi-Platform Live Sports Broadcast & AI Commentary Engine for YouTube (16:9), Facebook (16:9), and TikTok (9:16) with Hybrid Live Cricket Feeds and 24/7 Cloud RTMP Streaming",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "stream:cloud": "node server/streamer/cli.js"
+  },
+  "keywords": [
+    "cricket",
+    "live-stream",
+    "broadcast",
+    "youtube-live",
+    "tiktok-live",
+    "facebook-live",
+    "rtmp",
+    "sports-stats",
+    "ai-commentary"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  }
+}

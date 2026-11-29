@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Cricket Broadcast 9:16 — TikTok & Shorts Live</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Nastaliq+Urdu:wght@500;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --panel: rgba(13, 21, 38, 0.88);
+      --border: rgba(148, 163, 184, 0.18);
+      --emerald: #10b981;
+      --gold: #facc15;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #0f2942 0%, #071122 55%, #040812 100%);
+      color: var(--text); font-family: 'Inter', system-ui, sans-serif;
+    }
+    /* TikTok Safe-Zone Container: Leaves top 10% for Host/Viewer bar, bottom 22% for TikTok Live Chat, right padding for Likes/Gifts */
+    .vertical-shell {
+      width: 100vw; height: 100vh;
+      padding: 8.5vh 22px 21vh 18px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .glass {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+
+    /* Header Scorebug */
+    .v-header {
+      padding: 12px 16px;
+      border-top: 4px solid var(--emerald);
+      background: linear-gradient(135deg, rgba(16,185,129,0.22), rgba(13,21,38,0.92));
+    }
+    .v-top-meta {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; font-weight: 800; letter-spacing: 1px; color: var(--gold); margin-bottom: 6px;
+    }
+    .live-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(239,68,68,0.2); border: 1px solid rgba(239,68,68,0.5);
+      color: #fca5a5; padding: 2px 8px; border-radius: 999px; font-size: 10px;
+    }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+    .v-score-row { display: flex; align-items: baseline; justify-content: space-between; }
+    .v-team { font-family: 'Rajdhani', sans-serif; font-size: 26px; font-weight: 800; color: #a7f3d0; }
+    .v-score { font-family: 'Rajdhani', sans-serif; font-size: 54px; font-weight: 800; line-height: 0.95; }
+    .v-overs { font-family: 'Rajdhani', sans-serif; font-size: 22px; font-weight: 700; color: var(--gold); }
+    .v-sub-row {
+      display: flex; justify-content: space-between; margin-top: 6px;
+      font-size: 12px; font-weight: 700; color: var(--muted);
+    }
+    .v-sub-row b { color: #e2e8f0; }
+
+    /* This Over Strip */
+    .v-over {
+      padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .v-over-balls { display: flex; align-items: center; gap: 6px; }
+    .ball-dot {
+      width: 28px; height: 28px; border-radius: 50%;
+      display: grid; place-items: center;
+      font-family: 'Rajdhani', sans-serif; font-size: 14px; font-weight: 800;
+    }
+    .ball-0 { background: #1e293b; color: #94a3b8; }
+    .ball-run { background: #0f766e; color: #fff; }
+    .ball-4 { background: #0284c7; color: #fff; }
+    .ball-6 { background: #eab308; color: #090d16; }
+    .ball-w { background: #dc2626; color: #fff; }
+    .ball-ex { background: #7c3aed; color: #fff; font-size: 10px; }
+    .ball-empty { background: rgba(255,255,255,0.05); border: 1px dashed rgba(255,255,255,0.2); }
+
+    /* Center Pitch + Win Prob */
+    .v-stage {
+      padding: 12px 14px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .wp-wrap { width: 100%; }
+    .wp-labels { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; margin-bottom: 4px; }
+    .wp-bar { height: 10px; border-radius: 999px; overflow: hidden; display: flex; background: #1e293b; }
+    .wp-a { background: linear-gradient(90deg, #059669, #34d399); transition: width 0.5s; }
+    .wp-b { background: linear-gradient(90deg, #2563eb, #60a5fa); transition: width 0.5s; }
+
+    /* Duel Cards (2 Batters + Bowler) */
+    .v-players { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .vp-card { padding: 10px 12px; }
+    .vp-card.striker { border-color: rgba(16,185,129,0.55); background: rgba(16,185,129,0.14); }
+    .vp-card.bowler { grid-column: span 2; border-color: rgba(56,189,248,0.45); background: rgba(37,99,235,0.16); display: flex; justify-content: space-between; align-items: center; }
+    .vp-tag { font-size: 10px; font-weight: 800; color: #34d399; letter-spacing: 0.8px; }
+    .vp-name { font-size: 14px; font-weight: 800; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .vp-stat { font-family: 'Rajdhani', sans-serif; font-size: 26px; font-weight: 800; line-height: 1.05; }
+    .vp-meta { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+    /* Interactive Poll & Commentary */
+    .v-poll { padding: 10px 14px; border-left: 4px solid var(--gold); }
+    .v-comm-en { font-size: 12px; font-weight: 700; color: #f8fafc; line-height: 1.3; }
+    .v-comm-ur { font-family: 'Noto Nastaliq Urdu', serif; font-size: 12px; color: #fde047; direction: rtl; text-align: right; margin-top: 2px; }
+    .v-cta {
+      margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.1);
+      display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; color: var(--gold);
+    }
+
+    /* Stinger */
+    .stinger {
+      position: fixed; inset: 0; z-index: 40; display: none; place-items: center;
+      background: rgba(6,11,22,0.78); pointer-events: none;
+    }
+    .stinger.show { display: grid; }
+    .stinger-box {
+      padding: 22px 34px; border-radius: 20px; text-align: center;
+      border: 2px solid var(--gold);
+      background: linear-gradient(135deg, rgba(16,185,129,0.95), rgba(6,78,59,0.95));
+    }
+    .stinger-box.wicket { background: linear-gradient(135deg, rgba(220,38,38,0.95), rgba(127,29,29,0.95)); }
+    .stinger-t { font-family: 'Rajdhani', sans-serif; font-size: 52px; font-weight: 900; line-height: 1; }
+    .stinger-s { font-size: 15px; font-weight: 700; color: #fef08a; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="vertical-shell">
+    <!-- SCOREBUG -->
+    <div class="glass v-header">
+      <div class="v-top-meta">
+        <span class="live-badge"><span class="live-dot"></span> LIVE STATS</span>
+        <span id="vTourney">ASIAN RISING STARS FINAL</span>
+      </div>
+      <div class="v-score-row">
+        <div>
+          <div class="v-team" id="vBatCode">PAK-A</div>
+          <div class="v-score" id="vScore">144-3</div>
+        </div>
+        <div style="text-align:right">
+          <div class="v-overs" id="vOvers">32.2 OV</div>
+          <div style="font-size:13px;font-weight:800;color:#38bdf8" id="vLastEvent">LIVE</div>
+        </div>
+      </div>
+      <div class="v-sub-row">
+        <span>CRR: <b id="vCrr">4.45</b></span>
+        <span>P'SHIP: <b id="vPship">52 (70)</b></span>
+        <span id="vToss">PAK OPT BAT</span>
+      </div>
+    </div>
+
+    <!-- THIS OVER -->
+    <div class="glass v-over">
+      <span style="font-family:'Rajdhani',sans-serif;font-weight:700;color:#94a3b8;font-size:14px" id="vOverNum">OV 33</span>
+      <div class="v-over-balls" id="vOverBalls"></div>
+      <span style="font-family:'Rajdhani',sans-serif;font-weight:800;font-size:16px" id="vOverRuns">= 1</span>
+    </div>
+
+    <!-- WAGON WHEEL + WIN PROB -->
+    <div class="glass v-stage">
+      <div class="wp-wrap">
+        <div class="wp-labels">
+          <span style="color:#34d399" id="vWpA">PAK-A 62%</span>
+          <span style="color:#94a3b8">WIN PROBABILITY</span>
+          <span style="color:#60a5fa" id="vWpB">SL-A 38%</span>
+        </div>
+        <div class="wp-bar">
+          <div class="wp-a" id="vWpBarA" style="width:62%"></div>
+          <div class="wp-b" id="vWpBarB" style="width:38%"></div>
+        </div>
+      </div>
+      <canvas id="vWagon" width="240" height="240"></canvas>
+    </div>
+
+    <!-- PLAYERS -->
+    <div class="v-players" id="vPlayers"></div>
+
+    <!-- COMMENTARY & TIKTOK POLL CTA -->
+    <div class="glass v-poll">
+      <div class="v-comm-en" id="vCommEn">Live commentary loading...</div>
+      <div class="v-comm-ur" id="vCommUr"></div>
+      <div class="v-cta">
+        <span id="vPollCta">COMMENT 1 = PAK | 2 = SL</span>
+        <span id="vPollPct">64% vs 36%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="stinger" id="vStinger">
+    <div class="stinger-box" id="vStingerBox">
+      <div class="stinger-t" id="vStingerT">SIX!</div>
+      <div class="stinger-s" id="vStingerS"></div>
+    </div>
+  </div>
+
+  <script src="/js/broadcast-core.js"></script>
+  <script>
+    let lastTs = 0;
+    let stingerTimer = null;
+
+    function render(snapshot) {
+      const { match, ui, commentary } = snapshot;
+      const bat = match.teams.batting;
+      const bowl = match.teams.bowling;
+
+      document.getElementById('vTourney').textContent = match.tournament;
+      document.getElementById('vBatCode').textContent = `${bat.name}`;
+      document.getElementById('vScore').textContent = `${bat.runs}-${bat.wickets}`;
+      document.getElementById('vOvers').textContent = `${match.derived.oversText} OV`;
+      document.getElementById('vCrr').textContent = match.derived.crr;
+      document.getElementById('vPship').textContent = `${match.partnership.runs} (${match.partnership.balls})`;
+      document.getElementById('vToss').textContent = match.derived.runsNeeded !== null
+        ? `NEED ${match.derived.runsNeeded}`
+        : `VS ${bowl.code}`;
+
+      if (ui.lastBallAnimation) {
+        document.getElementById('vLastEvent').textContent = ui.lastBallAnimation.isWicket
+          ? 'WICKET!'
+          : `LAST: ${ui.lastBallAnimation.label}`;
+      }
+
+      // Current Over
+      document.getElementById('vOverNum').textContent = `OV ${match.currentOver.number}`;
+      document.getElementById('vOverRuns').textContent = `= ${match.currentOver.runs}`;
+      const balls = match.currentOver.balls || [];
+      let bHtml = '';
+      balls.forEach((b) => {
+        bHtml += `<span class="ball-dot ${window.BroadcastCore.ballBadgeClass(b)}">${b}</span>`;
+      });
+      const rem = Math.max(0, 6 - balls.filter((b) => !String(b).toUpperCase().includes('WD') && !String(b).toUpperCase().includes('NB')).length);
+      for (let i = 0; i < rem; i++) bHtml += `<span class="ball-dot ball-empty"></span>`;
+      document.getElementById('vOverBalls').innerHTML = bHtml;
+
+      // Win Prob + Wagon Wheel
+      const wpA = match.derived.winProbability.batting;
+      const wpB = match.derived.winProbability.bowling;
+      document.getElementById('vWpA').textContent = `${bat.code} ${wpA}%`;
+      document.getElementById('vWpB').textContent = `${bowl.code} ${wpB}%`;
+      document.getElementById('vWpBarA').style.width = `${wpA}%`;
+      document.getElementById('vWpBarB').style.width = `${wpB}%`;
+      window.BroadcastCore.drawWagonWheel(document.getElementById('vWagon'), match.wagonWheel, ui.lastBallAnimation);
+
+      // Players
+      const [b0, b1] = match.batters;
+      const bw = match.bowler;
+      document.getElementById('vPlayers').innerHTML = `
+        <div class="glass vp-card ${b0.onStrike ? 'striker' : ''}">
+          <div class="vp-tag">${b0.onStrike ? '🏏 STRIKER' : 'BATTER'}</div>
+          <div class="vp-name">${b0.name}</div>
+          <div class="vp-stat">${b0.runs}${b0.onStrike ? '*' : ''} <span style="font-size:15px;color:#94a3b8">(${b0.balls})</span></div>
+          <div class="vp-meta">4s:${b0.fours} 6s:${b0.sixes} SR:${b0.sr}</div>
+        </div>
+        <div class="glass vp-card ${b1.onStrike ? 'striker' : ''}">
+          <div class="vp-tag">${b1.onStrike ? '🏏 STRIKER' : 'BATTER'}</div>
+          <div class="vp-name">${b1.name}</div>
+          <div class="vp-stat">${b1.runs}${b1.onStrike ? '*' : ''} <span style="font-size:15px;color:#94a3b8">(${b1.balls})</span></div>
+          <div class="vp-meta">4s:${b1.fours} 6s:${b1.sixes} SR:${b1.sr}</div>
+        </div>
+        <div class="glass vp-card bowler">
+          <div>
+            <div class="vp-tag" style="color:#60a5fa">🎯 BOWLER • ${bw.style}</div>
+            <div class="vp-name">${bw.name}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="vp-stat">${bw.wickets}-${bw.runs} <span style="font-size:15px;color:#94a3b8">(${bw.oversText})</span></div>
+            <div class="vp-meta">ECON: ${bw.econ}</div>
+          </div>
+        </div>
+      `;
+
+      // Commentary & Poll
+      const c = commentary[0];
+      if (c) {
+        document.getElementById('vCommEn').textContent = `🎙️ ${c.en}`;
+        document.getElementById('vCommUr').textContent = c.ur;
+      }
+      const p = match.poll;
+      const tot = Math.max(1, p.optionA.votes + p.optionB.votes);
+      const pA = Math.round((p.optionA.votes / tot) * 100);
+      document.getElementById('vPollCta').textContent = `🔥 VOTE: 1=${bat.code} | 2=${bowl.code}`;
+      document.getElementById('vPollPct').textContent = `${pA}% vs ${100 - pA}%`;
+
+      if (ui.stinger && ui.stinger.ts !== lastTs) {
+        lastTs = ui.stinger.ts;
+        const ov = document.getElementById('vStinger');
+        document.getElementById('vStingerBox').className = `stinger-box ${ui.stinger.type === 'WICKET' ? 'wicket' : ''}`;
+        document.getElementById('vStingerT').textContent = ui.stinger.label;
+        document.getElementById('vStingerS').textContent = ui.stinger.sublabel;
+        ov.classList.add('show');
+        clearTimeout(stingerTimer);
+        stingerTimer = setTimeout(() => ov.classList.remove('show'), 2800);
+      }
+    }
+
+    window.BroadcastCore.connectBroadcastWS(render);
+  </script>
+</body>
+</html>

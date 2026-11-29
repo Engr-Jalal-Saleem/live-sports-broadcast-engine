@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Broadcast Control Room — Live Sports Engine</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Rajdhani:wght@700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #070c18; color: #f1f5f9;
+      font-family: 'Inter', system-ui, sans-serif;
+      padding: 16px 20px;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 14px; border-bottom: 1px solid rgba(148,163,184,0.16); margin-bottom: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-family: 'Rajdhani', sans-serif; font-size: 26px; letter-spacing: 1px; color: #34d399; }
+    .links { display: flex; gap: 10px; }
+    .btn-link {
+      text-decoration: none; color: #f8fafc; background: #1e293b;
+      border: 1px solid rgba(148,163,184,0.25); padding: 8px 14px; border-radius: 10px;
+      font-size: 13px; font-weight: 700;
+    }
+    .btn-link:hover { background: #334155; }
+
+    .layout {
+      display: grid; grid-template-columns: 440px 1fr; gap: 18px; align-items: start;
+    }
+    .card {
+      background: #0f172a; border: 1px solid rgba(148,163,184,0.16);
+      border-radius: 14px; padding: 14px 16px; margin-bottom: 14px;
+    }
+    .card h2 {
+      font-family: 'Rajdhani', sans-serif; font-size: 16px; letter-spacing: 1px;
+      text-transform: uppercase; color: #94a3b8; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .score-mini {
+      display: flex; justify-content: space-between; align-items: baseline;
+      background: #064e3b; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px;
+    }
+    .score-mini .big { font-family: 'Rajdhani', sans-serif; font-size: 36px; font-weight: 800; }
+
+    .ball-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    button {
+      border: none; border-radius: 10px; padding: 11px 8px;
+      font-weight: 800; font-size: 14px; cursor: pointer; color: #fff;
+      background: #1e293b; border: 1px solid rgba(255,255,255,0.1);
+      transition: transform 0.08s ease, opacity 0.15s;
+    }
+    button:active { transform: scale(0.96); }
+    button:hover { filter: brightness(1.15); }
+    .b-dot { background: #334155; }
+    .b-run { background: #0f766e; }
+    .b-four { background: #0284c7; }
+    .b-six { background: #ca8a04; color: #fff; }
+    .b-wkt { background: #dc2626; }
+    .b-ex { background: #7c3aed; }
+    .b-sec { background: #1e293b; font-size: 12px; padding: 8px; }
+    .b-active { outline: 2px solid #34d399; background: #065f46; }
+
+    .row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .row > * { flex: 1; }
+    input, select {
+      width: 100%; background: #070c18; color: #f8fafc;
+      border: 1px solid rgba(148,163,184,0.25); border-radius: 8px;
+      padding: 8px 10px; font-size: 13px;
+    }
+    label { display: block; font-size: 11px; color: #94a3b8; font-weight: 700; margin: 8px 0 4px; text-transform: uppercase; }
+
+    .previews { display: grid; grid-template-columns: 1fr 270px; gap: 14px; }
+    .preview-box {
+      background: #020617; border: 1px solid rgba(148,163,184,0.2);
+      border-radius: 14px; overflow: hidden;
+    }
+    .preview-head {
+      padding: 8px 12px; font-size: 12px; font-weight: 800; color: #cbd5e1;
+      background: #0f172a; border-bottom: 1px solid rgba(148,163,184,0.14);
+      display: flex; justify-content: space-between;
+    }
+    .frame-16x9 {
+      position: relative; width: 100%; padding-top: 56.25%; overflow: hidden;
+    }
+    .frame-16x9 iframe {
+      position: absolute; top: 0; left: 0; width: 1280px; height: 720px; border: 0;
+      transform-origin: 0 0;
+    }
+    .frame-9x16 {
+      position: relative; width: 100%; height: 480px; overflow: hidden;
+    }
+    .frame-9x16 iframe {
+      position: absolute; top: 0; left: 0; width: 450px; height: 800px; border: 0;
+      transform: scale(0.6); transform-origin: 0 0;
+    }
+    .kbd-hint { font-size: 11px; color: #64748b; margin-top: 8px; line-height: 1.5; }
+    .status-pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(16,185,129,0.2); color: #34d399; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <h1>🏏 LIVE SPORTS BROADCAST CONTROL ROOM</h1>
+      <span class="status-pill" id="connPill">LIVE SYNC</span>
+    </div>
+    <div class="links">
+      <a class="btn-link" href="/broadcast/16x9" target="_blank">📺 Open 16:9 (YT / FB)</a>
+      <a class="btn-link" href="/broadcast/9x16" target="_blank">📱 Open 9:16 (TikTok)</a>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- LEFT CONTROLS -->
+    <div>
+      <div class="card">
+        <h2>⚡ ZERO-DELAY BALL SCORER <span style="font-size:11px;color:#34d399">Shortcuts Active</span></h2>
+        <div class="score-mini">
+          <div>
+            <div style="font-size:12px;color:#a7f3d0;font-weight:700" id="opTeam">PAKISTAN A</div>
+            <div class="big" id="opScore">144-3</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:18px;font-weight:800;color:#facc15" id="opOvers">32.2 OV</div>
+            <div style="font-size:12px;color:#cbd5e1" id="opBatter">Striker: A. Samad</div>
+          </div>
+        </div>
+
+        <div class="ball-grid">
+          <button class="b-dot" onclick="ball(0)">0 (Dot)</button>
+          <button class="b-run" onclick="ball(1)">1 Run</button>
+          <button class="b-run" onclick="ball(2)">2 Runs</button>
+          <button class="b-run" onclick="ball(3)">3 Runs</button>
+          <button class="b-four" onclick="ball(4)">4 FOUR!</button>
+          <button class="b-six" onclick="ball(6)">6 SIX!</button>
+          <button class="b-wkt" onclick="ball(0, null, true)">W WICKET</button>
+          <button class="b-ex" onclick="ball(0, 'WD')">Wide</button>
+        </div>
+        <div class="row">
+          <button class="b-ex" onclick="ball(1, 'NB')">No Ball + Free Hit</button>
+          <button class="b-sec" onclick="post('/api/swap-strike')">⇄ Swap Strike (S)</button>
+          <button class="b-sec" onclick="post('/api/undo')">↩ Undo (U)</button>
+          <button class="b-sec" onclick="post('/api/preset/reset')">↻ Reset</button>
+        </div>
+        <div class="kbd-hint">
+          <b>Keyboard Shortcuts:</b> Press <code>0 1 2 3 4 6</code> for runs, <code>W</code> for Wicket, <code>D</code> for Wide, <code>N</code> for No Ball, <code>S</code> Swap Strike, <code>U</code> Undo.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🔄 HYBRID DATA FEED & AI COMMENTARY</h2>
+        <label>Data Source Mode</label>
+        <div class="row" id="feedBtns">
+          <button class="b-sec" data-mode="manual" onclick="setFeed('manual')">Manual Override</button>
+          <button class="b-sec" data-mode="simulator" onclick="setFeed('simulator')">▶ Live Simulator</button>
+          <button class="b-sec" data-mode="api" onclick="setFeed('api')">🌐 Cricket API</button>
+        </div>
+
+        <label>AI Commentary Language (EN + Pakistani Urdu)</label>
+        <div class="row" id="langBtns">
+          <button class="b-sec" data-lang="bilingual" onclick="setLang('bilingual')">Bilingual EN+UR</button>
+          <button class="b-sec" data-lang="en" onclick="setLang('en')">English</button>
+          <button class="b-sec" data-lang="ur" onclick="setLang('ur')">اردو Urdu</button>
+          <button class="b-sec" data-lang="sfx_only" onclick="setLang('sfx_only')">SFX Only</button>
+        </div>
+
+        <label>Live Chat Poll Quick Boost</label>
+        <div class="row">
+          <button class="b-sec" onclick="post('/api/poll/vote', {option:'A', count:25})">+25 Votes Team A</button>
+          <button class="b-sec" onclick="post('/api/poll/vote', {option:'B', count:25})">+25 Votes Team B</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>☁️ 24/7 CLOUD RTMP MULTI-STREAMER</h2>
+        <label>YouTube Live Stream Key (16:9)</label>
+        <input id="ytKey" type="password" placeholder="xxxx-xxxx-xxxx-xxxx" />
+        <label>Facebook Live Stream Key (16:9)</label>
+        <input id="fbKey" type="password" placeholder="FB-xxxx-xxxx" />
+        <div class="row">
+          <button class="b-run" onclick="startRTMP('landscape')">▶ Start 16:9 (YT + FB)</button>
+          <button class="b-wkt" onclick="stopRTMP('landscape')">■ Stop 16:9</button>
+        </div>
+
+        <label style="margin-top:12px">TikTok Live Stream Key (9:16 Vertical)</label>
+        <input id="ttKey" type="password" placeholder="stream-xxxx" />
+        <div class="row">
+          <button class="b-four" onclick="startRTMP('vertical')">▶ Start 9:16 (TikTok)</button>
+          <button class="b-wkt" onclick="stopRTMP('vertical')">■ Stop 9:16</button>
+        </div>
+        <div id="rtmpStatus" class="kbd-hint" style="color:#94a3b8">Cloud RTMP Idle — Deploy via Docker on VPS for 24/7 headless streaming.</div>
+      </div>
+    </div>
+
+    <!-- RIGHT LIVE PREVIEWS -->
+    <div>
+      <div class="previews">
+        <div class="preview-box">
+          <div class="preview-head">
+            <span>📺 LIVE 16:9 PREVIEW (YOUTUBE & FACEBOOK)</span>
+            <span style="color:#34d399">1920×1080</span>
+          </div>
+          <div class="frame-16x9" id="wrap16x9">
+            <iframe id="iframe16x9" src="/broadcast/16x9?preview=1"></iframe>
+          </div>
+        </div>
+
+        <div class="preview-box">
+          <div class="preview-head">
+            <span>📱 LIVE 9:16 (TIKTOK)</span>
+            <span style="color:#38bdf8">1080×1920</span>
+          </div>
+          <div class="frame-9x16">
+            <iframe src="/broadcast/9x16?preview=1"></iframe>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h2>🎙️ LIVE COMMENTARY LOG (BILINGUAL EN + URDU)</h2>
+        <div id="commLog" style="display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto;font-size:13px"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/broadcast-core.js"></script>
+  <script>
+    function scale16x9() {
+      const wrap = document.getElementById('wrap16x9');
+      const iframe = document.getElementById('iframe16x9');
+      if (!wrap || !iframe) return;
+      const scale = wrap.clientWidth / 1280;
+      iframe.style.transform = `scale(${scale})`;
+    }
+    window.addEventListener('resize', scale16x9);
+    setTimeout(scale16x9, 100);
+
+    async function post(url, body = {}) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      return res.json();
+    }
+
+    function ball(runs, extra = null, isWicket = false) {
+      post('/api/ball', { runs, extra, isWicket });
+    }
+    function setFeed(mode) { post('/api/feed/mode', { mode }); }
+    function setLang(language) { post('/api/commentary/language', { language }); }
+
+    async function startRTMP(profile) {
+      const targets = [];
+      if (profile === 'landscape') {
+        const yt = document.getElementById('ytKey').value.trim();
+        const fb = document.getElementById('fbKey').value.trim();
+        if (yt) targets.push({ platform: 'YouTube', url: 'rtmp://a.rtmp.youtube.com/live2', key: yt });
+        if (fb) targets.push({ platform: 'Facebook', url: 'rtmps://live-api-s.facebook.com:443/rtmp', key: fb });
+      } else {
+        const tt = document.getElementById('ttKey').value.trim();
+        if (tt) targets.push({ platform: 'TikTok', url: 'rtmp://push.tiktok.com/live', key: tt });
+      }
+      const res = await post('/api/rtmp/start', { profile, targets });
+      document.getElementById('rtmpStatus').textContent = JSON.stringify(res.rtmp);
+    }
+
+    async function stopRTMP(profile) {
+      const res = await post('/api/rtmp/stop', { profile });
+      document.getElementById('rtmpStatus').textContent = JSON.stringify(res.rtmp);
+    }
+
+    // Keyboard Shortcuts when not typing in an input
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      const k = e.key.toLowerCase();
+      if (['0', '1', '2', '3', '4', '6'].includes(k)) ball(Number(k));
+      else if (k === 'w') ball(0, null, true);
+      else if (k === 'd') ball(0, 'WD');
+      else if (k === 'n') ball(1, 'NB');
+      else if (k === 's') post('/api/swap-strike');
+      else if (k === 'u') post('/api/undo');
+    });
+
+    window.BroadcastCore.connectBroadcastWS((snapshot) => {
+      const { match, ui, commentary } = snapshot;
+      const bat = match.teams.batting;
+      document.getElementById('opTeam').textContent = `${bat.name} vs ${match.teams.bowling.name}`;
+      document.getElementById('opScore').textContent = `${bat.runs}-${bat.wickets}`;
+      document.getElementById('opOvers').textContent = `${match.derived.oversText} OV`;
+      const striker = match.batters.find((b) => b.onStrike) || match.batters[0];
+      document.getElementById('opBatter').textContent = `Striker: ${striker.name} ${striker.runs}*(${striker.balls})`;
+
+      document.querySelectorAll('#feedBtns button').forEach((b) => {
+        b.classList.toggle('b-active', b.dataset.mode === ui.feedMode);
+      });
+      document.querySelectorAll('#langBtns button').forEach((b) => {
+        b.classList.toggle('b-active', b.dataset.lang === ui.commentaryLanguage);
+      });
+
+      document.getElementById('commLog').innerHTML = commentary.map((c) => `
+        <div style="padding:8px 10px;background:#070c18;border-radius:8px;border-left:3px solid #facc15">
+          <div><b>EN:</b> ${c.en}</div>
+          <div style="color:#fde047;direction:rtl;text-align:right;margin-top:2px">${c.ur}</div>
+        </div>
+      `).join('');
+    });
+  </script>
+</body>
+</html>

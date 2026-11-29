@@ -1,0 +1,146 @@
+require('dotenv').config();
+const express = require('express');
+const http = require('http');
+const path = require('path');
+const cors = require('cors');
+const { WebSocketServer } = require('ws');
+
+const { AICommentaryEngine } = require('./commentary/aiCommentary');
+const { MatchStateManager } = require('./state');
+const { HybridCricketFeed } = require('./feeds/cricketFeed');
+const { CloudRTMPStreamer } = require('./streamer/rtmpStreamer');
+
+const PORT = Number(process.env.PORT || 4040);
+const HOST = process.env.HOST || '0.0.0.0';
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+app.use(express.static(path.join(__dirname, '..', 'public')));
+
+const commentaryEngine = new AICommentaryEngine();
+const stateManager = new MatchStateManager(commentaryEngine);
+const cricketFeed = new HybridCricketFeed(stateManager);
+const rtmpStreamer = new CloudRTMPStreamer(PORT);
+
+const server = http.createServer(app);
+const wss = new WebSocketServer({ server, path: '/ws' });
+
+function broadcast(payload) {
+  const data = JSON.stringify({ type: 'state', data: payload });
+  wss.clients.forEach((client) => {
+    if (client.readyState === 1) {
+      client.send(data);
+    }
+  });
+}
+
+stateManager.subscribe(broadcast);
+
+wss.on('connection', (ws) => {
+  ws.send(JSON.stringify({ type: 'state', data: stateManager.getSnapshot() }));
+});
+
+// Pretty routes for Broadcast Views & Operator Control Room
+app.get('/', (_req, res) => res.redirect('/operator'));
+app.get('/operator', (_req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'operator.html'));
+});
+app.get('/broadcast/16x9', (_req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'broadcast-16x9.html'));
+});
+app.get('/broadcast/9x16', (_req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'broadcast-9x16.html'));
+});
+
+// REST API Endpoints
+app.get('/api/state', (_req, res) => {
+  res.json({
+    ...stateManager.getSnapshot(),
+    feed: cricketFeed.getStatus(),
+    rtmp: rtmpStreamer.getStatus()
+  });
+});
+
+app.post('/api/ball', (req, res) => {
+  const { runs = 0, extra = null, isWicket = false, shotAngle = null } = req.body || {};
+  const result = stateManager.recordBall({
+    runs: Number(runs),
+    extra,
+    isWicket: Boolean(isWicket),
+    shotAngle: shotAngle !== null ? Number(shotAngle) : null
+  });
+  res.json({ ok: true, result, state: stateManager.getSnapshot() });
+});
+
+app.post('/api/undo', (_req, res) => {
+  const ok = stateManager.undo();
+  res.json({ ok, state: stateManager.getSnapshot() });
+});
+
+app.post('/api/swap-strike', (_req, res) => {
+  stateManager.swapStrike();
+  res.json({ ok: true });
+});
+
+app.post('/api/stage', (req, res) => {
+  stateManager.setStage(req.body?.stage);
+  res.json({ ok: true, stage: stateManager.uiState.activeStage });
+});
+
+app.post('/api/commentary/language', (req, res) => {
+  const language = req.body?.language;
+  stateManager.setCommentaryLanguage(language);
+  res.json({ ok: true, language: stateManager.uiState.commentaryLanguage });
+});
+
+app.post('/api/feed/mode', (req, res) => {
+  const status = cricketFeed.setMode(req.body?.mode || 'manual');
+  res.json({ ok: true, feed: status });
+});
+
+app.post('/api/feed/configure', (req, res) => {
+  const status = cricketFeed.configureApi(req.body || {});
+  res.json({ ok: true, feed: status });
+});
+
+app.post('/api/poll/vote', (req, res) => {
+  const { option, count = 1 } = req.body || {};
+  stateManager.votePoll(option, Number(count));
+  res.json({ ok: true, poll: stateManager.state.poll });
+});
+
+app.post('/api/poll/update', (req, res) => {
+  const { question, labelA, labelB } = req.body || {};
+  stateManager.updatePollQuestion(question, labelA, labelB);
+  res.json({ ok: true, poll: stateManager.state.poll });
+});
+
+app.post('/api/ticker', (req, res) => {
+  stateManager.updateTicker(req.body?.messages);
+  res.json({ ok: true, ticker: stateManager.state.ticker });
+});
+
+app.post('/api/preset/reset', (_req, res) => {
+  stateManager.loadPresetFile('pak_a_vs_sl_a_asian_rising_stars_final.json');
+  res.json({ ok: true });
+});
+
+app.post('/api/rtmp/start', (req, res) => {
+  const { profile = 'landscape', targets = [] } = req.body || {};
+  const status = rtmpStreamer.startStream(profile, targets);
+  res.json({ ok: true, rtmp: status });
+});
+
+app.post('/api/rtmp/stop', (req, res) => {
+  const { profile = 'landscape' } = req.body || {};
+  const status = rtmpStreamer.stopStream(profile);
+  res.json({ ok: true, rtmp: status });
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`\n🏏 Live Sports Broadcast Engine running!`);
+  console.log(`   🎛️  Operator Control Room : http://localhost:${PORT}/operator`);
+  console.log(`   📺 YouTube / FB (16:9)    : http://localhost:${PORT}/broadcast/16x9`);
+  console.log(`   📱 TikTok Live  (9:16)    : http://localhost:${PORT}/broadcast/9x16\n`);
+});

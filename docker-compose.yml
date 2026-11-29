@@ -1,0 +1,13 @@
+services:
+  broadcast-engine:
+    build: .
+    container_name: live-sports-broadcast-engine
+    restart: unless-stopped
+    ports:
+      - "4040:4040"
+    env_file:
+      - .env
+    environment:
+      - PORT=4040
+      - TTS_ENGINE=edge-tts
+    shm_size: "1gb"

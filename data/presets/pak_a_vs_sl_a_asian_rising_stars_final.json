@@ -1,0 +1,143 @@
+{
+  "id": "pak-a-vs-sl-a-rising-stars-final",
+  "sport": "cricket",
+  "format": "ODI",
+  "maxOvers": 50,
+  "tournament": "ASIAN RISING STARS CUP • FINAL",
+  "venue": "Al Amerat Cricket Ground, Muscat",
+  "toss": "PAKISTAN A OPTED TO BAT",
+  "status": "LIVE • 1ST INNINGS",
+  "innings": 1,
+  "target": null,
+  "teams": {
+    "batting": {
+      "code": "PAK-A",
+      "name": "Pakistan A",
+      "primaryColor": "#059669",
+      "secondaryColor": "#10b981",
+      "accentColor": "#34d399",
+      "flagEmoji": "🇵🇰",
+      "runs": 144,
+      "wickets": 3,
+      "overs": 32,
+      "ballsInOver": 2,
+      "extras": { "wides": 6, "noBalls": 1, "byes": 2, "legByes": 3 }
+    },
+    "bowling": {
+      "code": "SL-A",
+      "name": "Sri Lanka A",
+      "primaryColor": "#1d4ed8",
+      "secondaryColor": "#2563eb",
+      "accentColor": "#facc15",
+      "flagEmoji": "🇱🇰",
+      "runs": 0,
+      "wickets": 0,
+      "overs": 0,
+      "ballsInOver": 0,
+      "extras": { "wides": 0, "noBalls": 0, "byes": 0, "legByes": 0 }
+    }
+  },
+  "batters": [
+    {
+      "id": "bat-1",
+      "name": "Abdul Samad",
+      "shortName": "A. Samad",
+      "role": "RHB",
+      "runs": 33,
+      "balls": 41,
+      "fours": 1,
+      "sixes": 1,
+      "onStrike": true,
+      "initials": "AS",
+      "jersey": 45
+    },
+    {
+      "id": "bat-2",
+      "name": "Shahzaib Khan",
+      "shortName": "S. Khan",
+      "role": "LHB",
+      "runs": 55,
+      "balls": 79,
+      "fours": 4,
+      "sixes": 0,
+      "onStrike": false,
+      "initials": "SK",
+      "jersey": 19
+    }
+  ],
+  "nextBatters": [
+    { "id": "bat-3", "name": "Qasim Akram", "shortName": "Q. Akram", "role": "RHB", "initials": "QA", "jersey": 23 },
+    { "id": "bat-4", "name": "Arafat Minhas", "shortName": "A. Minhas", "role": "LHB", "initials": "AM", "jersey": 88 },
+    { "id": "bat-5", "name": "Rohail Nazir", "shortName": "R. Nazir", "role": "WK-RHB", "initials": "RN", "jersey": 16 },
+    { "id": "bat-6", "name": "Abbas Afridi", "shortName": "A. Afridi", "role": "RHB", "initials": "AA", "jersey": 55 }
+  ],
+  "bowler": {
+    "id": "bowl-1",
+    "name": "Nipun Dhananjaya",
+    "shortName": "N. Dhananjaya",
+    "style": "Off-Break",
+    "overs": 3,
+    "balls": 2,
+    "maidens": 0,
+    "runs": 19,
+    "wickets": 0,
+    "initials": "ND",
+    "jersey": 74
+  },
+  "bowlingRoster": [
+    { "id": "bowl-1", "name": "Nipun Dhananjaya", "shortName": "N. Dhananjaya", "style": "Off-Break", "overs": 3, "balls": 2, "maidens": 0, "runs": 19, "wickets": 0, "initials": "ND", "jersey": 74 },
+    { "id": "bowl-2", "name": "Dushan Hemantha", "shortName": "D. Hemantha", "style": "Leg-Break", "overs": 7, "balls": 0, "maidens": 0, "runs": 34, "wickets": 1, "initials": "DH", "jersey": 61 },
+    { "id": "bowl-3", "name": "Eshan Malinga", "shortName": "E. Malinga", "style": "Right-Arm Fast", "overs": 6, "balls": 0, "maidens": 1, "runs": 28, "wickets": 1, "initials": "EM", "jersey": 97 },
+    { "id": "bowl-4", "name": "Ramesh Mendis", "shortName": "R. Mendis", "style": "Off-Break", "overs": 8, "balls": 0, "maidens": 0, "runs": 31, "wickets": 1, "initials": "RM", "jersey": 25 }
+  ],
+  "partnership": {
+    "runs": 52,
+    "balls": 70
+  },
+  "fallOfWickets": [
+    { "wicket": 1, "score": 28, "over": "6.4", "batter": "M. Haris" },
+    { "wicket": 2, "score": 64, "over": "14.2", "batter": "O. Bin Yousuf" },
+    { "wicket": 3, "score": 92, "over": "20.4", "batter": "H. Nawaz" }
+  ],
+  "previousOver": {
+    "number": 32,
+    "runs": 10,
+    "balls": ["0", "6", "1", "1", "1", "1"]
+  },
+  "currentOver": {
+    "number": 33,
+    "runs": 1,
+    "balls": ["1", "0"]
+  },
+  "wormData": [
+    { "over": 5, "runs": 21, "wickets": 0 },
+    { "over": 10, "runs": 44, "wickets": 1 },
+    { "over": 15, "runs": 68, "wickets": 2 },
+    { "over": 20, "runs": 89, "wickets": 2 },
+    { "over": 25, "runs": 111, "wickets": 3 },
+    { "over": 30, "runs": 133, "wickets": 3 },
+    { "over": 32, "runs": 143, "wickets": 3 }
+  ],
+  "wagonWheel": [
+    { "angle": 38, "distance": 0.94, "runs": 6, "batter": "A. Samad" },
+    { "angle": 122, "distance": 0.88, "runs": 4, "batter": "S. Khan" },
+    { "angle": 215, "distance": 0.85, "runs": 4, "batter": "S. Khan" },
+    { "angle": 305, "distance": 0.91, "runs": 4, "batter": "A. Samad" },
+    { "angle": 75, "distance": 0.55, "runs": 2, "batter": "S. Khan" },
+    { "angle": 165, "distance": 0.42, "runs": 1, "batter": "A. Samad" },
+    { "angle": 255, "distance": 0.89, "runs": 4, "batter": "S. Khan" },
+    { "angle": 340, "distance": 0.48, "runs": 1, "batter": "S. Khan" },
+    { "angle": 15, "distance": 0.86, "runs": 4, "batter": "S. Khan" }
+  ],
+  "poll": {
+    "question": "WHO WINS THE FINAL? TYPE 1 OR 2 IN LIVE CHAT!",
+    "optionA": { "label": "PAKISTAN A (1)", "votes": 1842 },
+    "optionB": { "label": "SRI LANKA A (2)", "votes": 1038 }
+  },
+  "ticker": [
+    "LIVE: ASIAN RISING STARS FINAL • PAKISTAN A vs SRI LANKA A",
+    "SOLID 50+ PARTNERSHIP BETWEEN SHAHZAIB KHAN & ABDUL SAMAD!",
+    "VOTE IN LIVE CHAT: TYPE 1 FOR PAKISTAN A • TYPE 2 FOR SRI LANKA A",
+    "SUBSCRIBE & HIT THE BELL FOR 24/7 LIVE CRICKET ANALYTICS & URDU/ENGLISH COMMENTARY"
+  ]
+}
