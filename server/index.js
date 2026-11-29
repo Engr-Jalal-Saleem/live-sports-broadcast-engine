@@ -215,9 +215,9 @@ app.post('/api/vfx/trigger', (req, res) => {
 
 app.post('/api/audio/speak', async (req, res) => {
   const text = String(req.body?.text || '').trim();
-  const speaker = String(req.body?.speaker || 'ryan').toLowerCase();
-  const voice = speaker === 'william' ? 'en-AU-WilliamNeural' : 'en-GB-RyanNeural';
-  const speakerLabel = speaker === 'william' ? 'WILLIAM (ANALYST)' : 'RYAN (LEAD)';
+  const speaker = String(req.body?.speaker || 'male').toLowerCase();
+  const isFemale = speaker === 'female' || speaker === 'sonia';
+  const voice = isFemale ? 'en-GB-SoniaNeural' : 'en-GB-RyanNeural';
   if (!text) return res.status(400).json({ ok: false, error: 'text is required' });
   try {
     const synthesis = await commentaryEngine.synthesizeText(text, 'en', { enqueue: true, priority: 'high', voice });
@@ -227,7 +227,6 @@ app.post('/api/audio/speak', async (req, res) => {
       eventKey: 'LIVE',
       language: 'en',
       mode: 'en',
-      speaker: speakerLabel,
       voice,
       en: text,
       ur: '',
@@ -236,7 +235,7 @@ app.post('/api/audio/speak', async (req, res) => {
     });
     if (stateManager.commentaryFeed.length > 25) stateManager.commentaryFeed.pop();
     stateManager.emitState();
-    res.json({ ok: true, speaker: speakerLabel, synthesis });
+    res.json({ ok: true, voice, synthesis });
   } catch (err) {
     res.status(502).json({ ok: false, error: err.message });
   }
@@ -269,8 +268,7 @@ server.listen(PORT, HOST, () => {
   try { if (autoRunner.enabled) autoRunner.start(); } catch (e) { console.error('[autoRunner]', e.message); }
   try { if (chatPoller.isConfigured()) chatPoller.start(); } catch (e) { console.error('[chat]', e.message); }
 
-  // Continuous 2-Commentator English Duo (Ryan en-GB-RyanNeural + William en-AU-WilliamNeural)
-  // Trades real match analysis, official win predictor, momentum, and viewer CTAs so there is never dead air.
+  // Continuous 2-Commentator English Duo: Male (en-GB-RyanNeural) + Female (en-GB-SoniaNeural)
   let duoTurn = 0;
   let duoBusy = false;
   setInterval(async () => {
@@ -294,34 +292,30 @@ server.listen(PORT, HOST, () => {
       const nonStriker = m.batters?.[1];
       const bowler = m.bowler;
       const perf = m.latestPerformance?.[0];
+      const hits = m.teamHits;
 
       const segments = [
         {
-          speaker: 'RYAN (LEAD)',
           voice: 'en-GB-RyanNeural',
-          text: `Live from ${m.venue || 'the ground'}, ${bat.name} stand at ${bat.runs} for ${bat.wickets} after ${ov} overs against ${bowl.name}, scoring at ${crr} runs per over. Smash that like button and subscribe for non-stop live cricket!`
+          text: `Live from ${m.venue || 'the stadium'}, ${bat.name} are ${bat.runs} for ${bat.wickets} after ${ov} overs against ${bowl.name}, scoring at ${crr} runs per over. Like, follow, and subscribe for continuous live cricket coverage.`
         },
         {
-          speaker: 'WILLIAM (ANALYST)',
-          voice: 'en-AU-WilliamNeural',
+          voice: 'en-GB-SoniaNeural',
           text: wp
-            ? `Looking at the official win predictor right now, ${bat.name} sit at ${wp.batting} percent${wp.drawTie ? `, the draw is ${wp.drawTie} percent,` : ''} and ${bowl.name} are at ${wp.bowling} percent. ${perf ? `In the ${perf.label.toLowerCase()}, they have added ${perf.runs} runs for ${perf.wickets} wickets.` : 'Momentum is the key in this phase.'}`
-            : `Great contest out in the middle! ${bat.name} have built a partnership of ${m.partnership.runs} from ${m.partnership.balls} deliveries. Tell us in the comments who takes this one!`
+            ? `The win predictor currently gives ${bat.name} ${wp.batting} percent${wp.drawTie ? `, the draw ${wp.drawTie} percent,` : ''} and ${bowl.name} ${wp.bowling} percent. ${perf ? `In the ${perf.label.toLowerCase()}, they have added ${perf.runs} runs for ${perf.wickets} wickets.` : ''}`
+            : `A fascinating phase out in the middle, with ${bat.name} putting together a partnership of ${m.partnership.runs} from ${m.partnership.balls} deliveries.`
         },
         {
-          speaker: 'RYAN (LEAD)',
           voice: 'en-GB-RyanNeural',
-          text: `${striker ? `${striker.name} is batting on ${striker.runs} off ${striker.balls} balls` : `${bat.name} are holding firm`}${nonStriker ? `, partnered by ${nonStriker.name} on ${nonStriker.runs}` : ''}. Don't forget to share this live stream with your cricket group and drop a comment!`
+          text: `${striker ? `${striker.name} is on ${striker.runs} off ${striker.balls} balls at a strike rate of ${striker.sr || '0'}` : `${bat.name} are building steadily`}${nonStriker ? `, alongside ${nonStriker.name} on ${nonStriker.runs}` : ''}. Share this stream and drop your prediction in the live chat.`
         },
         {
-          speaker: 'WILLIAM (ANALYST)',
-          voice: 'en-AU-WilliamNeural',
-          text: `${bowler ? `${bowler.name} has figures of ${bowler.wickets} for ${bowler.runs} from ${bowler.oversText || bowler.overs} overs at an economy of ${bowler.econ}.` : `${bowl.name} are searching for a breakthrough.`} ${m.lastWicketText ? `Last wicket to fall was ${m.lastWicketText.split(' - ')[0]}.` : 'One wicket here could flip the entire game!'}`
+          voice: 'en-GB-SoniaNeural',
+          text: `${bowler ? `${bowler.name} has ${bowler.wickets} for ${bowler.runs} from ${bowler.oversText || bowler.overs} overs at an economy of ${bowler.econ}.` : ''} ${hits ? `So far in this innings, ${bat.name} have struck ${hits.totalFours} fours and ${hits.totalSixes} sixes, with ${hits.boundaryPct} percent of their runs coming in boundaries.` : ''}`
         },
         {
-          speaker: 'RYAN (LEAD)',
           voice: 'en-GB-RyanNeural',
-          text: `Welcome to everyone joining the broadcast! Hit follow, tap like, and type 1 for ${bat.name} or 2 for ${bowl.name} in the live chat right now to move our live spectator poll!`
+          text: `Type 1 for ${bat.name} or 2 for ${bowl.name} in the live chat to vote in our live fan poll, and hit subscribe so you never miss a ball.`
         }
       ];
 
@@ -338,7 +332,6 @@ server.listen(PORT, HOST, () => {
         eventKey: 'DUO',
         language: 'en',
         mode: 'en',
-        speaker: seg.speaker,
         voice: seg.voice,
         en: seg.text,
         ur: '',

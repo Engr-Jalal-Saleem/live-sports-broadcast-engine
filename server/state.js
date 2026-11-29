@@ -1054,6 +1054,24 @@ class MatchStateManager extends EventEmitter {
     if (patch.ballSpeedKph) {
       this.state.ballSpeedKph = String(patch.ballSpeedKph);
     }
+    if (Array.isArray(patch.battingCard) && patch.battingCard.length > 0) {
+      this.state.battingCard = clone(patch.battingCard);
+    }
+    if (Array.isArray(patch.bowlingCard) && patch.bowlingCard.length > 0) {
+      this.state.bowlingCard = clone(patch.bowlingCard);
+    }
+    if (Array.isArray(patch.partnerships) && patch.partnerships.length > 0) {
+      this.state.partnerships = clone(patch.partnerships);
+    }
+    if (patch.extrasDetail && typeof patch.extrasDetail === 'object') {
+      this.state.extrasDetail = clone(patch.extrasDetail);
+    }
+    if (patch.teamHits && typeof patch.teamHits === 'object') {
+      this.state.teamHits = clone(patch.teamHits);
+    }
+    if (patch.inningsCurves && typeof patch.inningsCurves === 'object') {
+      this.state.inningsCurves = clone(patch.inningsCurves);
+    }
     if (Array.isArray(patch.overHistory) && patch.overHistory.length > 0) {
       this.state.overHistory = clone(patch.overHistory);
       this.state.wormData = patch.overHistory.map((o) => ({

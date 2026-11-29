@@ -82,6 +82,30 @@ function normBall(tok) {
   return t;
 }
 
+function extractArray(text, key, from = 0) {
+  const marker = `"${key}":[`;
+  const i = text.indexOf(marker, from);
+  if (i < 0) return null;
+  const start = i + marker.length - 1;
+  let depth = 0;
+  let inStr = false;
+  for (let k = start; k < text.length; k += 1) {
+    const ch = text[k];
+    if (inStr) {
+      if (ch === '\\') k += 1;
+      else if (ch === '"') inStr = false;
+    } else if (ch === '"') inStr = true;
+    else if (ch === '[') depth += 1;
+    else if (ch === ']') {
+      depth -= 1;
+      if (depth === 0) {
+        try { return JSON.parse(text.slice(start, k + 1)); } catch (_) { return null; }
+      }
+    }
+  }
+  return null;
+}
+
 class CricbuzzWebProvider {
   constructor({ env = process.env, fetchImpl = globalThis.fetch, config = {} } = {}) {
     this.name = 'cricbuzz-web';
@@ -90,6 +114,7 @@ class CricbuzzWebProvider {
     this.enabled = (config.enabled ?? env.CRICBUZZ_WEB_ENABLED) !== 'false' && config.enabled !== false;
     this.timeoutMs = Number(config.timeoutMs ?? env.CRICBUZZ_WEB_TIMEOUT_MS ?? 6000);
     this.slugs = new Map();
+    this.scorecardCache = new Map();
   }
 
   isConfigured() { return this.enabled; }
@@ -420,8 +445,172 @@ class CricbuzzWebProvider {
       sourceUpdatedAt: mini.responseLastUpdated ? new Date(Number(mini.responseLastUpdated) * 1000).toISOString() : null,
       _balls: balls
     };
+
+    // 8. Enrich with cached live scorecard (refreshed every 15s) for real Batting/Bowling tables, Partnerships, FoW, Team Hits & Worm curves
+    try {
+      const sc = await this._fetchScorecard(matchId, slug, mini.inningsId);
+      if (sc) {
+        patch.battingCard = sc.battingCard;
+        patch.bowlingCard = sc.bowlingCard;
+        patch.fallOfWickets = sc.fallOfWickets;
+        patch.partnerships = sc.partnerships;
+        patch.extrasDetail = sc.extrasDetail;
+        patch.teamHits = sc.teamHits;
+        patch.inningsCurves = sc.inningsCurves;
+        // Enrich current batters with real dots & strikeRate from scorecard
+        if (Array.isArray(patch.batters) && Array.isArray(sc.battingCard)) {
+          patch.batters.forEach((b) => {
+            const found = sc.battingCard.find((r) => r.name.toLowerCase() === String(b.name || '').toLowerCase());
+            if (found) {
+              b.dots = found.dots;
+              b.mins = found.mins;
+            }
+          });
+        }
+        // Enrich current bowler with real maidens/dots from scorecard
+        if (patch.bowler && Array.isArray(sc.bowlingCard)) {
+          const foundB = sc.bowlingCard.find((r) => r.name.toLowerCase() === String(patch.bowler.name || '').toLowerCase());
+          if (foundB) {
+            patch.bowler.maidens = foundB.maidens;
+            patch.bowler.dots = foundB.dots;
+            patch.bowler.wides = foundB.wides;
+            patch.bowler.noBalls = foundB.noBalls;
+          }
+        }
+      }
+    } catch (_) {}
+
     return patch;
+  }
+
+  async _fetchScorecard(matchId, slug, activeInningsId) {
+    const key = String(matchId);
+    const cached = this.scorecardCache.get(key);
+    if (cached && Date.now() - cached.ts < 15000) return cached.data;
+
+    const url = `${BASE}/live-cricket-scorecard/${matchId}${slug ? `/${slug}` : ''}`;
+    const { html } = await this._get(url);
+    const text = unescapeFlight(html);
+    const cards = extractArray(text, 'scoreCard');
+    if (!Array.isArray(cards) || !cards.length) return null;
+
+    const active = cards.find((c) => Number(c.inningsId) === Number(activeInningsId)) || cards[cards.length - 1];
+    const prev = cards.length >= 2 ? cards[cards.length - 2] : null;
+
+    const rawBats = Object.values(active?.batTeamDetails?.batsmenData || {});
+    const battingCard = rawBats
+      .filter((b) => b && (Number(b.balls || 0) > 0 || b.outDesc === 'batting'))
+      .map((b) => ({
+        name: b.batShortName || b.batName || 'Batter',
+        runs: Number(b.runs || 0),
+        balls: Number(b.balls || 0),
+        dots: Number(b.dots || 0),
+        fours: Number(b.fours || 0),
+        sixes: Number(b.sixes || 0),
+        mins: Number(b.mins || 0),
+        sr: Number(b.strikeRate || 0).toFixed(2),
+        outDesc: String(b.outDesc || ''),
+        isBatting: /batting/i.test(String(b.outDesc || ''))
+      }));
+
+    const rawBowls = Object.values(active?.bowlTeamDetails?.bowlersData || {});
+    const bowlingCard = rawBowls
+      .filter((b) => b && Number(b.overs || 0) > 0)
+      .map((b) => ({
+        name: b.bowlShortName || b.bowlName || 'Bowler',
+        overs: String(b.overs ?? '0'),
+        maidens: Number(b.maidens || 0),
+        runs: Number(b.runs || 0),
+        wickets: Number(b.wickets || 0),
+        econ: Number(b.economy || 0).toFixed(2),
+        dots: Number(b.dots || 0),
+        wides: Number(b.wides || 0),
+        noBalls: Number(b.no_balls || 0)
+      }));
+
+    const rawWkts = Object.values(active?.wicketsData || {});
+    const fallOfWickets = rawWkts
+      .sort((a, b) => Number(a.wktNbr || 0) - Number(b.wktNbr || 0))
+      .map((w) => ({
+        wktNbr: Number(w.wktNbr || 0),
+        batName: w.batName || 'Batter',
+        score: `${w.wktRuns ?? 0}/${w.wktNbr ?? 0}`,
+        runs: Number(w.wktRuns || 0),
+        over: Number(w.wktOver || 0)
+      }));
+
+    const rawParts = Object.values(active?.partnershipsData || {});
+    const partnerships = rawParts.map((p) => ({
+      bat1Name: p.bat1Name || 'Batter 1',
+      bat1Runs: Number(p.bat1Runs || 0),
+      bat1Fours: Number(p.bat1Boundaries || 0),
+      bat1Sixes: Number(p.bat1Sixers || 0),
+      bat2Name: p.bat2Name || 'Batter 2',
+      bat2Runs: Number(p.bat2Runs || 0),
+      bat2Fours: Number(p.bat2Boundaries || 0),
+      bat2Sixes: Number(p.bat2Sixers || 0),
+      totalRuns: Number(p.totalRuns || 0),
+      totalBalls: Number(p.totalBalls || 0)
+    }));
+
+    const ex = active?.extrasData || {};
+    const extrasDetail = {
+      byes: Number(ex.byes || 0),
+      legByes: Number(ex.legByes || 0),
+      wides: Number(ex.wides || 0),
+      noBalls: Number(ex.noBalls || 0),
+      penalty: Number(ex.penalty || 0),
+      total: Number(ex.total || 0)
+    };
+
+    const totalFours = battingCard.reduce((s, b) => s + b.fours, 0);
+    const totalSixes = battingCard.reduce((s, b) => s + b.sixes, 0);
+    const totalDots = battingCard.reduce((s, b) => s + b.dots, 0);
+    const totalBallsFaced = battingCard.reduce((s, b) => s + b.balls, 0);
+    const totalRunsScored = Number(active?.scoreDetails?.runs || battingCard.reduce((s, b) => s + b.runs, 0) + extrasDetail.total);
+    const boundaryRuns = totalFours * 4 + totalSixes * 6;
+    const teamHits = {
+      totalFours,
+      totalSixes,
+      totalDots,
+      totalBallsFaced,
+      boundaryRuns,
+      boundaryPct: totalRunsScored > 0 ? Number(((boundaryRuns / totalRunsScored) * 100).toFixed(1)) : 0,
+      dotPct: totalBallsFaced > 0 ? Number(((totalDots / totalBallsFaced) * 100).toFixed(1)) : 0
+    };
+
+    const buildCurve = (inn) => {
+      if (!inn) return null;
+      const pts = [{ over: 0, runs: 0, wkt: false }];
+      const wks = Object.values(inn.wicketsData || {}).sort((a, b) => Number(a.wktOver || 0) - Number(b.wktOver || 0));
+      wks.forEach((w) => pts.push({ over: Number(w.wktOver || 0), runs: Number(w.wktRuns || 0), wkt: true }));
+      const endOv = Number(inn.scoreDetails?.overs || 0);
+      const endRuns = Number(inn.scoreDetails?.runs || 0);
+      if (endOv > (pts[pts.length - 1]?.over || 0) || endRuns > (pts[pts.length - 1]?.runs || 0)) {
+        pts.push({ over: endOv, runs: endRuns, wkt: false });
+      }
+      return {
+        team: inn.batTeamDetails?.batTeamShortName || inn.batTeamDetails?.batTeamName || 'TEAM',
+        inningsId: inn.inningsId,
+        points: pts
+      };
+    };
+
+    const data = {
+      battingCard,
+      bowlingCard,
+      fallOfWickets,
+      partnerships,
+      extrasDetail,
+      teamHits,
+      inningsCurves: {
+        current: buildCurve(active),
+        previous: buildCurve(prev)
+      }
+    };
+    this.scorecardCache.set(key, { ts: Date.now(), data });
+    return data;
   }
 }
 
-module.exports = { CricbuzzWebProvider, extractObject, extractAll, parseRecentOvers, unescapeFlight, mapState };
+module.exports = { CricbuzzWebProvider, extractObject, extractArray, extractAll, parseRecentOvers, unescapeFlight, mapState };
