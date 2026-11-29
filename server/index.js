@@ -158,6 +158,7 @@ app.post('/api/rtmp/stop', (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
+  try { cricketFeed.setMode(process.env.FEED_MODE || 'auto'); } catch (e) { console.error('[feed]', e.message); }
   try { if (autoRunner.enabled) autoRunner.start(); } catch (e) { console.error('[autoRunner]', e.message); }
   try { if (chatPoller.isConfigured()) chatPoller.start(); } catch (e) { console.error('[chat]', e.message); }
   console.log(`\n🏏 Live Sports Broadcast Engine running!`);
