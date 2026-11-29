@@ -116,25 +116,30 @@
       </div>
 
       <div class="card">
-        <h2>Pro Broadcast Director — Dynamic Stats, VFX/SFX Soundboard &amp; Live English TTS</h2>
+        <h2>Pro Broadcast Director — Real Stats Deck, Every-Ball &amp; DRS Popups, English Duo TTS</h2>
         <div class="row">
           <span style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase">Stats Deck:</span>
           <button class="btn-green" onclick="post('/api/stage',{stage:'auto'})">🔄 Auto-Rotate (10s)</button>
-          <button onclick="post('/api/stage',{stage:'worm'})">📈 Win Prob &amp; Worm</button>
-          <button onclick="post('/api/stage',{stage:'wagon'})">🎯 Wagon Wheel</button>
-          <button onclick="post('/api/stage',{stage:'insights'})">⚡ Match Insights</button>
+          <button onclick="post('/api/stage',{stage:'manhattan'})">📊 Manhattan + Last Wkt</button>
+          <button onclick="post('/api/stage',{stage:'momentum'})">⚡ Momentum &amp; Spells</button>
+          <button onclick="post('/api/stage',{stage:'insights'})">📋 Match Summary</button>
         </div>
         <div class="row">
-          <span style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase">VFX + SFX:</span>
-          <button class="btn-amber" onclick="post('/api/vfx/trigger',{type:'SIX'})">💥 SIX VFX+SFX</button>
-          <button class="btn-blue" onclick="post('/api/vfx/trigger',{type:'FOUR'})">🔥 FOUR VFX+SFX</button>
-          <button class="btn-red" onclick="post('/api/vfx/trigger',{type:'WICKET'})">🚨 WICKET VFX+SFX</button>
+          <span style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase">Popups + SFX:</span>
+          <button class="btn-amber" onclick="post('/api/vfx/trigger',{type:'SIX'})">💥 SIX</button>
+          <button class="btn-blue" onclick="post('/api/vfx/trigger',{type:'FOUR'})">🔥 FOUR</button>
+          <button class="btn-red" onclick="post('/api/vfx/trigger',{type:'WICKET'})">🚨 WICKET</button>
+          <button onclick="post('/api/vfx/trigger',{type:'WIDE',playSfx:false})">⚠️ WIDE +1</button>
+          <button class="btn-amber" onclick="post('/api/vfx/trigger',{type:'FREEHIT'})">🎯 NO BALL / FREE HIT</button>
+          <button style="background:#7e22ce" onclick="post('/api/vfx/trigger',{type:'DRS',playSfx:false})">📺 DRS REVIEW</button>
+          <button class="btn-red" onclick="post('/api/vfx/trigger',{type:'OUT'})">🔴 OUT</button>
+          <button class="btn-green" onclick="post('/api/vfx/trigger',{type:'NOTOUT'})">🟢 NOT OUT</button>
           <button class="btn-green" onclick="post('/api/vfx/trigger',{type:'CTA',playSfx:false})">📣 Like/Sub CTA</button>
-          <button onclick="post('/api/vfx/trigger',{type:'CHEER'})">👏 Crowd Cheer</button>
         </div>
         <div class="row">
-          <input id="speakInput" type="text" placeholder="Type any live English commentary line to speak on YouTube &amp; Facebook now..." />
-          <button class="btn-blue" onclick="speakLive()">🎙 Speak Live (EN)</button>
+          <input id="speakInput" type="text" placeholder="Type any live English commentary line to speak on air..." />
+          <button class="btn-blue" onclick="speakLive('ryan')">🎙 Ryan (UK Lead)</button>
+          <button class="btn-green" onclick="speakLive('william')">🎙 William (AU Analyst)</button>
         </div>
         <div class="row">
           <span style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase">Live Poll:</span>
@@ -276,11 +281,11 @@
       const r = await post('/api/audio/test-tts', { language: 'en', enqueue: true });
       $('rtmpBox').textContent = JSON.stringify(r, null, 2);
     }
-    async function speakLive() {
+    async function speakLive(speaker = 'ryan') {
       const text = $('speakInput').value.trim();
       if (!text) return;
-      $('rtmpBox').textContent = 'Speaking live via en-GB-RyanNeural...';
-      const r = await post('/api/audio/speak', { text });
+      $('rtmpBox').textContent = `Speaking live via ${speaker === 'william' ? 'en-AU-WilliamNeural (Analyst)' : 'en-GB-RyanNeural (Lead)'}...`;
+      const r = await post('/api/audio/speak', { text, speaker });
       $('speakInput').value = '';
       $('rtmpBox').textContent = JSON.stringify(r, null, 2);
     }

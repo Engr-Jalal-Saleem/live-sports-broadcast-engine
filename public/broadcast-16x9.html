@@ -2,114 +2,120 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Broadcast 16:9 — English Live Sports Engine</title>
+  <title>Broadcast 16:9 — Pro English Live Cricket Analytics</title>
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Rajdhani:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font-family: 'Rajdhani', 'Inter', sans-serif; }
-    #stage { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform-origin: center; background: #061b0e url(/img/stadium.jpg) center 60%/cover; overflow: hidden; color: #fff; }
-    #stage::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(2,6,16,.84) 0%, rgba(2,6,16,.55) 38%, rgba(2,6,16,.68) 72%, rgba(2,6,16,.92) 100%); }
+    #stage { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform-origin: center; background: #050c18 url(/img/stadium.jpg) center 60%/cover; overflow: hidden; color: #fff; }
+    #stage::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4,9,20,.88) 0%, rgba(4,9,20,.68) 42%, rgba(4,9,20,.78) 74%, rgba(4,9,20,.95) 100%); }
 
     /* Top Scorebug */
-    .team { position: absolute; top: 8px; height: 106px; width: 432px; display: flex; align-items: center; border-radius: 12px; border: 2px solid #ffffff38; box-shadow: 0 8px 24px #000a; }
+    .team { position: absolute; top: 8px; height: 100px; width: 434px; display: flex; align-items: center; border-radius: 12px; border: 2px solid #ffffff38; box-shadow: 0 8px 24px #000a; }
     .team.bat { left: 10px; background: linear-gradient(100deg, #047857, #065f46 60%, #064e3b); }
     .team.bowl { right: 10px; background: linear-gradient(260deg, #1d4ed8, #1e3a8a 60%, #172554); flex-direction: row-reverse; }
-    .flag { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 4px solid #fff; box-shadow: 0 4px 14px #000a; margin: 0 10px; background: #fff; flex: none; }
-    .flag-fallback { display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; color: #fff; }
-    .tinfo { flex: 1; padding: 0 12px; text-align: center; }
-    .tname { font-size: 24px; font-weight: 800; color: #fde047; letter-spacing: 1px; text-transform: uppercase; text-shadow: 0 2px 4px #000; }
-    .tscore { font-size: 62px; font-weight: 800; line-height: .92; text-shadow: 0 3px 6px #000; }
-    .tovers { font-size: 21px; color: #fde047; margin-left: 6px; font-weight: 700; }
-    .bowl .tscore { font-size: 50px; }
-    .yet { font-size: 26px; color: #cbd5e1; font-weight: 700; margin-top: 6px; }
+    .flag { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; border: 4px solid #fff; box-shadow: 0 4px 14px #000a; margin: 0 10px; background: #fff; flex: none; }
+    .flag-fallback { display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; color: #fff; }
+    .tinfo { flex: 1; padding: 0 10px; text-align: center; }
+    .tname { font-size: 23px; font-weight: 800; color: #fde047; letter-spacing: 1px; text-transform: uppercase; text-shadow: 0 2px 4px #000; }
+    .tscore { font-size: 58px; font-weight: 800; line-height: .92; text-shadow: 0 3px 6px #000; }
+    .tovers { font-size: 20px; color: #fde047; margin-left: 6px; font-weight: 700; }
+    .bowl .tscore { font-size: 48px; }
+    .yet { font-size: 24px; color: #cbd5e1; font-weight: 700; margin-top: 6px; }
 
     /* Center Event Pill */
-    #pill { position: absolute; left: 462px; top: 8px; width: 356px; height: 106px; border-radius: 54px; background: #050811; border: 4px solid #eab308; display: flex; align-items: center; justify-content: center; gap: 14px; box-shadow: 0 0 24px #eab30866; transition: .2s; }
-    #pill .bi { width: 66px; height: 66px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fca5a5, #dc2626 55%, #7f1d1d); box-shadow: 0 0 0 3px #fff3 inset, 0 6px 14px #000a; }
-    #pill .tx { font-size: 50px; font-weight: 800; color: #facc15; letter-spacing: 2px; }
+    #pill { position: absolute; left: 464px; top: 8px; width: 352px; height: 100px; border-radius: 50px; background: #050811; border: 4px solid #eab308; display: flex; align-items: center; justify-content: center; gap: 14px; box-shadow: 0 0 24px #eab30866; transition: .2s; }
+    #pill .bi { width: 62px; height: 62px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fca5a5, #dc2626 55%, #7f1d1d); box-shadow: 0 0 0 3px #fff3 inset, 0 6px 14px #000a; }
+    #pill .tx { font-size: 46px; font-weight: 800; color: #facc15; letter-spacing: 1.5px; }
     #pill.six { background: #7f1d1d; border-color: #fff; animation: pulse .45s 3; } #pill.six .tx { color: #fff; }
     #pill.four { background: #1e3a8a; border-color: #fff; animation: pulse .45s 2; } #pill.four .tx { color: #fff; }
     #pill.wkt { background: #991b1b; border-color: #fff; animation: pulse .4s 4; } #pill.wkt .tx { color: #fff; }
     @keyframes pulse { 50% { transform: scale(1.07); } }
 
     /* Info Strip */
-    #strip { position: absolute; left: 0; right: 0; top: 120px; height: 40px; background: linear-gradient(90deg, #065f46, #0f172a 48%, #1e3a8a); display: flex; align-items: center; justify-content: space-around; font-size: 24px; font-weight: 700; border-top: 1px solid #fff3; border-bottom: 1px solid #fff3; }
-    #strip b { color: #fb923c; } #strip .ps { color: #fde047; } #strip .st { color: #fde047; text-transform: uppercase; font-size: 21px; }
+    #strip { position: absolute; left: 0; right: 0; top: 114px; height: 36px; background: linear-gradient(90deg, #065f46, #0f172a 48%, #1e3a8a); display: flex; align-items: center; justify-content: space-around; font-size: 21px; font-weight: 700; border-top: 1px solid #fff3; border-bottom: 1px solid #fff3; }
+    #strip b { color: #fb923c; } #strip .ps { color: #fde047; } #strip .st { color: #fde047; text-transform: uppercase; font-size: 19px; }
 
     /* Over-by-Over Strip */
-    #overs { position: absolute; left: 0; right: 0; top: 162px; height: 54px; background: rgba(7, 13, 28, .92); display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font-size: 26px; font-weight: 700; border-bottom: 1px solid #fff2; }
-    .ov { display: flex; align-items: center; gap: 8px; }
+    #overs { position: absolute; left: 0; right: 0; top: 152px; height: 48px; background: rgba(7, 13, 28, .94); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 24px; font-weight: 700; border-bottom: 1px solid #fff2; }
+    .ov { display: flex; align-items: center; gap: 7px; }
     .ov .eq { color: #fff; margin-left: 4px; }
-    .ball { width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; color: #111; border: 2px solid #0006; }
+    .ball { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; color: #111; border: 2px solid #0006; }
     .ball.run { background: #facc15; } .ball.big { background: #ef4444; color: #fff; } .ball.wkt { background: #7f1d1d; color: #fff; } .ball.ext { background: #fb923c; } .ball.empty { background: #fff; }
-    #badge { font-size: 14px; font-weight: 800; padding: 4px 10px; border-radius: 6px; background: #b45309; letter-spacing: .8px; }
+    #badge { font-size: 13px; font-weight: 800; padding: 4px 10px; border-radius: 6px; background: #b45309; letter-spacing: .8px; }
     #badge.live { background: #16a34a; }
 
-    /* Center Dynamic Engagement Zone */
-    #centerZone { position: absolute; left: 14px; right: 14px; top: 224px; height: 252px; display: grid; grid-template-columns: 1fr 1.05fr; gap: 14px; }
-    .glass { background: rgba(7, 14, 28, .84); border: 1px solid rgba(255,255,255,.18); border-radius: 14px; padding: 12px 14px; backdrop-filter: blur(6px); display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; box-shadow: 0 10px 28px #0008; }
-    .ghead { display: flex; align-items: center; justify-content: space-between; font-size: 16px; font-weight: 800; letter-spacing: 1px; color: #fde047; text-transform: uppercase; border-bottom: 1px solid #ffffff1c; padding-bottom: 5px; margin-bottom: 8px; }
-    .ghead span.tag { font-size: 12px; background: #1e293b; color: #6ee7b7; padding: 2px 8px; border-radius: 99px; border: 1px solid #10b98166; }
+    /* Center Dual Glassmorphic Analytics Zone */
+    #centerZone { position: absolute; left: 12px; right: 12px; top: 206px; height: 294px; display: grid; grid-template-columns: 1fr 1.06fr; gap: 12px; }
+    .glass { background: rgba(8, 15, 30, .86); border: 1px solid rgba(255,255,255,.18); border-radius: 14px; padding: 10px 14px; backdrop-filter: blur(8px); display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; box-shadow: 0 10px 28px #0009; }
+    .ghead { display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 800; letter-spacing: .9px; color: #fde047; text-transform: uppercase; border-bottom: 1px solid #ffffff1c; padding-bottom: 4px; margin-bottom: 6px; }
+    .ghead span.tag { font-size: 11px; background: #1e293b; color: #6ee7b7; padding: 2px 8px; border-radius: 99px; border: 1px solid #10b98166; }
 
-    /* Left Dynamic Stats Deck */
-    .winbar { height: 22px; border-radius: 11px; overflow: hidden; display: flex; background: #1e293b; border: 1px solid #fff3; font-size: 13px; font-weight: 800; margin-bottom: 8px; }
-    .winbar .wa { background: linear-gradient(90deg, #059669, #10b981); display: flex; align-items: center; padding-left: 8px; transition: width .5s; white-space: nowrap; }
-    .winbar .wb { background: linear-gradient(90deg, #2563eb, #1d4ed8); display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; transition: width .5s; white-space: nowrap; }
-    .proj-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px; }
-    .proj-box { background: rgba(15,23,42,.9); border: 1px solid #334155; border-radius: 8px; padding: 6px; text-align: center; }
-    .proj-box small { display: block; font-size: 12px; color: #94a3b8; font-weight: 700; }
-    .proj-box b { font-size: 26px; color: #facc15; }
-    .radar-wrap { display: flex; align-items: center; justify-content: space-around; height: 190px; }
-    .radar-legend { font-size: 16px; line-height: 1.7; font-weight: 700; }
-    .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; }
-    .insight-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .ins-item { background: rgba(15,23,42,.9); border: 1px solid #334155; border-radius: 8px; padding: 8px 10px; }
-    .ins-item small { display: block; font-size: 12px; color: #94a3b8; text-transform: uppercase; font-weight: 700; }
-    .ins-item b { font-size: 22px; color: #fff; }
+    /* Official Win Predictor Bar (Team A | Draw | Team B) */
+    .wp-bar { height: 26px; border-radius: 13px; overflow: hidden; display: flex; background: #1e293b; border: 1px solid #fff4; font-size: 14px; font-weight: 800; margin-bottom: 6px; }
+    .wp-a { background: linear-gradient(90deg, #059669, #10b981); display: flex; align-items: center; padding-left: 8px; white-space: nowrap; transition: width .5s; }
+    .wp-d { background: #475569; display: flex; align-items: center; justify-content: center; white-space: nowrap; font-size: 12px; color: #f8fafc; transition: width .5s; }
+    .wp-b { background: linear-gradient(90deg, #2563eb, #1d4ed8); display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; white-space: nowrap; transition: width .5s; }
 
-    /* Right Live Spectator Hub */
-    .poll-box { background: rgba(15,23,42,.9); border: 1px solid #facc1566; border-radius: 10px; padding: 8px 10px; }
-    .poll-q { font-size: 16px; font-weight: 800; color: #fde047; margin-bottom: 6px; display: flex; justify-content: space-between; }
-    .poll-bar { height: 28px; border-radius: 14px; overflow: hidden; display: flex; background: #020617; border: 2px solid #fff4; font-size: 15px; font-weight: 800; }
-    .poll-bar div { display: flex; align-items: center; padding: 0 10px; white-space: nowrap; transition: width .5s; }
+    /* Stats Sub-components */
+    .fow-strip { background: rgba(15,23,42,.92); border: 1px solid #334155; border-radius: 8px; padding: 6px 10px; font-size: 14px; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fow-strip b { color: #f87171; }
+    .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .stat-tile { background: rgba(15,23,42,.92); border: 1px solid #334155; border-radius: 8px; padding: 7px 10px; }
+    .stat-tile small { display: block; font-size: 11px; color: #94a3b8; font-weight: 700; text-transform: uppercase; }
+    .stat-tile b { font-size: 20px; color: #fff; }
+    .stat-tile .sub { font-size: 13px; color: #fde047; font-weight: 700; }
+
+    /* Right Hub: Official Predictor + Worm + Separate Chat Poll + Duo Commentary + CTA */
+    .poll-box { background: rgba(15,23,42,.92); border: 1px solid #facc1566; border-radius: 9px; padding: 6px 9px; }
+    .poll-q { font-size: 14px; font-weight: 800; color: #fde047; margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .poll-bar { height: 22px; border-radius: 11px; overflow: hidden; display: flex; background: #020617; border: 1px solid #fff4; font-size: 13px; font-weight: 800; }
+    .poll-bar div { display: flex; align-items: center; padding: 0 8px; white-space: nowrap; transition: width .5s; }
     #pa { background: linear-gradient(90deg, #059669, #10b981); }
     #pb { background: linear-gradient(90deg, #2563eb, #1d4ed8); justify-content: flex-end; }
-    .comm-box { background: rgba(2,6,23,.85); border-left: 4px solid #10b981; border-radius: 8px; padding: 8px 12px; min-height: 70px; display: flex; flex-direction: column; justify-content: center; }
-    .comm-box small { font-size: 12px; color: #6ee7b7; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 2px; }
-    .comm-box .en { font-family: 'Inter', sans-serif; font-size: 16px; font-weight: 700; color: #fff; line-height: 1.3; max-height: 44px; overflow: hidden; }
-    .cta-ribbon { background: linear-gradient(90deg, #dc2626, #ea580c, #d97706, #dc2626); background-size: 200% 100%; animation: shimmer 4s linear infinite; border-radius: 9px; padding: 7px 12px; text-align: center; font-size: 17px; font-weight: 800; letter-spacing: .8px; color: #fff; text-shadow: 0 2px 4px #000a; border: 1px solid #fff5; }
+    .comm-box { background: rgba(2,6,23,.88); border-left: 4px solid #10b981; border-radius: 8px; padding: 6px 10px; }
+    .comm-box small { font-size: 11px; color: #6ee7b7; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; display: block; margin-bottom: 2px; }
+    .comm-box .en { font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 700; color: #fff; line-height: 1.28; max-height: 37px; overflow: hidden; }
+    .cta-ribbon { background: linear-gradient(90deg, #dc2626, #ea580c, #d97706, #dc2626); background-size: 200% 100%; animation: shimmer 4s linear infinite; border-radius: 8px; padding: 5px 10px; text-align: center; font-size: 15px; font-weight: 800; letter-spacing: .7px; color: #fff; text-shadow: 0 2px 4px #000a; border: 1px solid #fff5; }
     @keyframes shimmer { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
 
     /* Ticker */
-    #ticker { position: absolute; left: 0; right: 0; bottom: 198px; height: 34px; background: #020617e8; font-size: 18px; font-weight: 700; display: flex; align-items: center; padding: 0 16px; color: #e2e8f0; white-space: nowrap; overflow: hidden; border-top: 1px solid #fff2; }
-    #ticker .tag { background: #dc2626; color: #fff; padding: 2px 10px; border-radius: 4px; margin-right: 12px; font-weight: 800; }
+    #ticker { position: absolute; left: 0; right: 0; bottom: 184px; height: 30px; background: #020617ec; font-size: 16px; font-weight: 700; display: flex; align-items: center; padding: 0 14px; color: #e2e8f0; white-space: nowrap; overflow: hidden; border-top: 1px solid #fff2; }
+    #ticker .tag { background: #dc2626; color: #fff; padding: 1px 8px; border-radius: 4px; margin-right: 10px; font-weight: 800; }
 
-    /* Bottom Player Cards */
-    #cards { position: absolute; left: 0; right: 0; bottom: 0; height: 196px; display: flex; }
-    .card { position: relative; flex: 1; border-top: 3px solid #fff4; border-right: 2px solid #0006; }
+    /* Bottom 4-Card Player Row (Striker | Non-Striker | UP NEXT | Bowler) */
+    #cards { position: absolute; left: 0; right: 0; bottom: 0; height: 182px; display: grid; grid-template-columns: 1.25fr 1.25fr 0.72fr 1.25fr; }
+    .card { position: relative; border-top: 3px solid #fff4; border-right: 2px solid #0006; overflow: hidden; }
     .card.b { background: linear-gradient(#15803d, #14532d); }
+    .card.nx { background: linear-gradient(#1e293b, #0f172a); text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 36px; }
     .card.bw { background: linear-gradient(#1d4ed8, #172554); }
-    .card .avatar { position: absolute; left: 12px; bottom: 44px; width: 134px; height: 140px; border-radius: 8px 8px 0 0; object-fit: cover; object-position: top; overflow: hidden; background: #0003; }
-    .silhouette { display: block; } .silhouette svg { width: 100%; height: 100%; } .silhouette b { position: absolute; right: 6px; bottom: 4px; font-size: 18px; background: #000a; padding: 0 6px; border-radius: 4px; }
-    .card .big { position: absolute; left: 162px; top: 14px; font-size: 66px; font-weight: 800; text-shadow: 0 3px 6px #000; line-height: 1; }
-    .card .big small { font-size: 30px; color: #fde047; margin-left: 4px; }
-    .card .mini { position: absolute; left: 162px; bottom: 52px; font-size: 18px; font-weight: 700; background: #0007; padding: 2px 8px; border-radius: 4px; }
-    .card .nm { position: absolute; left: 0; right: 0; bottom: 0; height: 42px; background: #0a0a0ad8; text-align: center; font-size: 30px; font-weight: 800; line-height: 42px; text-transform: uppercase; }
-    .card .role { position: absolute; right: 10px; top: -24px; background: #facc15; color: #111; padding: 2px 20px; font-weight: 800; font-size: 18px; border-radius: 6px 6px 0 0; }
-    .strike { position: absolute; right: 12px; top: 14px; font-size: 28px; }
+    .card .avatar { position: absolute; left: 10px; bottom: 40px; width: 118px; height: 126px; border-radius: 8px 8px 0 0; object-fit: cover; object-position: top; overflow: hidden; background: #0003; }
+    .card.nx .avatar { position: static; width: 82px; height: 86px; border-radius: 10px; margin-top: 16px; border: 2px solid #facc15aa; }
+    .silhouette { display: block; } .silhouette svg { width: 100%; height: 100%; } .silhouette b { position: absolute; right: 6px; bottom: 4px; font-size: 16px; background: #000a; padding: 0 5px; border-radius: 4px; }
+    .card .big { position: absolute; left: 138px; top: 14px; font-size: 56px; font-weight: 800; text-shadow: 0 3px 6px #000; line-height: 1; }
+    .card .big small { font-size: 26px; color: #fde047; margin-left: 3px; }
+    .card .mini { position: absolute; left: 138px; bottom: 48px; font-size: 16px; font-weight: 700; background: #0007; padding: 2px 7px; border-radius: 4px; }
+    .card .nm { position: absolute; left: 0; right: 0; bottom: 0; height: 38px; background: #0a0a0ae0; text-align: center; font-size: 25px; font-weight: 800; line-height: 38px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; }
+    .card.nx .nm { font-size: 19px; color: #fde047; }
+    .card .role { position: absolute; right: 8px; top: 4px; background: #facc15; color: #111; padding: 1px 12px; font-weight: 800; font-size: 14px; border-radius: 6px; }
+    .card.nx .role { right: auto; left: 50%; transform: translateX(-50%); top: 6px; background: #334155; color: #fde047; border: 1px solid #facc1588; }
+    .strike { position: absolute; right: 10px; top: 10px; font-size: 24px; }
 
-    /* Full-Screen VFX Stinger */
-    #vfx { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; z-index: 40; pointer-events: none; background: radial-gradient(circle, rgba(250,204,21,.28), rgba(0,0,0,.78)); }
-    #vfx.show { display: flex; animation: vfxIn .35s ease-out; }
-    .vfx-card { padding: 28px 64px; border-radius: 26px; text-align: center; border: 6px solid #facc15; background: linear-gradient(135deg, #0f172a, #1e293b); box-shadow: 0 0 80px #facc15aa; }
+    /* Solid Frosted-Glass Full-Screen VFX Stinger (Zero Text Bleed!) */
+    #vfx { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; z-index: 40; pointer-events: none; background: rgba(2, 6, 18, .82); backdrop-filter: blur(8px); }
+    #vfx.show { display: flex; animation: vfxIn .3s ease-out; }
+    .vfx-card { min-width: 680px; max-width: 1060px; padding: 30px 56px; border-radius: 24px; text-align: center; border: 5px solid #facc15; background: linear-gradient(135deg, #0f172a, #1e293b); box-shadow: 0 0 80px #000c; }
     .vfx-card.SIX { border-color: #facc15; background: linear-gradient(135deg, #7c2d12, #b45309); }
     .vfx-card.FOUR { border-color: #38bdf8; background: linear-gradient(135deg, #0c4a6e, #1d4ed8); }
-    .vfx-card.WICKET { border-color: #f87171; background: linear-gradient(135deg, #7f1d1d, #dc2626); }
-    .vfx-card.CTA { border-color: #34d399; background: linear-gradient(135deg, #064e3b, #047857); }
-    .vfx-title { font-size: 92px; font-weight: 900; letter-spacing: 3px; text-shadow: 0 6px 18px #000; line-height: 1; }
-    .vfx-sub { font-size: 32px; font-weight: 700; color: #fde047; margin-top: 8px; letter-spacing: 1px; }
-    @keyframes vfxIn { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: scale(1); } }
+    .vfx-card.WICKET, .vfx-card.OUT { border-color: #f87171; background: linear-gradient(135deg, #7f1d1d, #dc2626); }
+    .vfx-card.DRS { border-color: #c084fc; background: linear-gradient(135deg, #3b0764, #6b21a8); }
+    .vfx-card.NOTOUT, .vfx-card.CTA { border-color: #34d399; background: linear-gradient(135deg, #064e3b, #047857); }
+    .vfx-card.WIDE, .vfx-card.FREEHIT, .vfx-card.EXTRA { border-color: #fb923c; background: linear-gradient(135deg, #7c2d12, #c2410c); }
+    .vfx-card.RUN, .vfx-card.DOT { border-color: #94a3b8; background: linear-gradient(135deg, #0f172a, #1e293b); }
+    .vfx-title { font-size: 76px; font-weight: 900; letter-spacing: 2.5px; text-shadow: 0 5px 16px #000; line-height: 1.05; }
+    .vfx-sub { font-size: 28px; font-weight: 700; color: #fde047; margin-top: 10px; letter-spacing: .8px; }
+    @keyframes vfxIn { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: scale(1); } }
   </style>
 </head>
 <body>
@@ -121,14 +127,22 @@
     <div id="overs"></div>
 
     <div id="centerZone">
-      <div class="glass" id="statsDeck"></div>
+      <!-- Left: Auto-Rotating 100% Real Data Stats Deck -->
+      <div class="glass" id="leftDeck"></div>
+
+      <!-- Right: Official Fetched Win Predictor + Live Worm + Separate Chat Poll + Duo Commentary + CTA -->
       <div class="glass">
+        <div>
+          <div class="ghead" style="margin-bottom:5px"><span>🏆 OFFICIAL WIN PREDICTOR &amp; WORM</span><span class="tag" id="wpSourceTag">CRICBUZZ OFFICIAL</span></div>
+          <div class="wp-bar" id="wpBar"></div>
+          <canvas id="wormCanvas" width="580" height="62" style="width:100%;height:62px;background:#020617a8;border-radius:8px;border:1px solid #1e293b"></canvas>
+        </div>
         <div class="poll-box">
-          <div class="poll-q"><span id="pollQ">WHO WINS TODAY? TYPE 1 OR 2 IN LIVE CHAT!</span><span id="pollVotes">0 VOTES</span></div>
+          <div class="poll-q"><span id="pollQ">LIVE FAN POLL — TYPE 1 OR 2 IN CHAT!</span><span id="pollVotes">0 VOTES</span></div>
           <div class="poll-bar"><div id="pa"></div><div id="pb"></div></div>
         </div>
         <div class="comm-box">
-          <small>🎙 LIVE ENGLISH COMMENTARY</small>
+          <small id="commSpeaker">🎙 LIVE ENGLISH DUO COMMENTARY</small>
           <div class="en" id="commEn">Welcome to 24/7 Live Cricket Coverage!</div>
         </div>
         <div class="cta-ribbon" id="ctaRibbon">👍 LIKE • 🔔 SUBSCRIBE • 📲 SHARE • 💬 COMMENT 1 OR 2 TO VOTE!</div>
@@ -147,46 +161,45 @@
 
     const CTAS = [
       '👍 LIKE • 🔔 SUBSCRIBE • 📲 SHARE • 💬 COMMENT 1 OR 2 TO VOTE!',
-      '🔥 SMASH THE LIKE BUTTON IF YOU ARE WATCHING LIVE!',
-      '🔔 SUBSCRIBE & FOLLOW FOR 24/7 LIVE CRICKET SCORES & COMMENTARY!',
-      '💬 TYPE 1 OR 2 IN LIVE CHAT TO MOVE THE LIVE WIN POLL!',
-      '📲 SHARE THIS LIVE STREAM WITH YOUR CRICKET FRIENDS!'
+      '🔥 SMASH LIKE IF YOU ARE WATCHING LIVE!',
+      '🔔 FOLLOW & SUBSCRIBE FOR 24/7 LIVE CRICKET & DUO COMMENTARY!',
+      '💬 TYPE 1 OR 2 IN LIVE CHAT TO MOVE THE FAN POLL!',
+      '📲 SHARE THIS STREAM WITH YOUR CRICKET SQUAD!'
     ];
     let ctaIdx = 0;
     let deckIdx = 0;
     let lastState = null;
 
-    setInterval(() => {
-      ctaIdx = (ctaIdx + 1) % CTAS.length;
-      $('ctaRibbon').textContent = CTAS[ctaIdx];
-    }, 7000);
+    setInterval(() => { ctaIdx = (ctaIdx + 1) % CTAS.length; $('ctaRibbon').textContent = CTAS[ctaIdx]; }, 6500);
+    setInterval(() => { deckIdx = (deckIdx + 1) % 3; if (lastState) renderLeftDeck(lastState); }, 10000);
 
-    setInterval(() => {
-      deckIdx = (deckIdx + 1) % 3;
-      if (lastState) renderStatsDeck(lastState);
-    }, 10000);
-
-    function drawWagonWheel(canvas, shots) {
+    function drawManhattan(canvas, history) {
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
-      const w = canvas.width, h = canvas.height, cx = w / 2, cy = h / 2, r = Math.min(w, h) / 2 - 8;
+      const w = canvas.width, h = canvas.height;
       ctx.clearRect(0, 0, w, h);
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fillStyle = '#064e3b'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#34d399aa'; ctx.stroke();
-      ctx.beginPath(); ctx.arc(cx, cy, r * 0.55, 0, Math.PI * 2);
-      ctx.setLineDash([4, 4]); ctx.strokeStyle = '#ffffff44'; ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = '#d6b67c'; ctx.fillRect(cx - 5, cy - 16, 10, 32);
-      const list = Array.isArray(shots) && shots.length ? shots : [
-        { angle: 35, distance: 0.92, runs: 6 }, { angle: 120, distance: 0.85, runs: 4 },
-        { angle: 215, distance: 0.88, runs: 4 }, { angle: 310, distance: 0.55, runs: 2 }
-      ];
-      list.slice(-18).forEach((s) => {
-        const rad = ((s.angle || 0) - 90) * Math.PI / 180;
-        const d = (s.distance || 0.6) * (r - 4);
-        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(rad) * d, cy + Math.sin(rad) * d);
-        ctx.lineWidth = s.runs >= 4 ? 3 : 2;
-        ctx.strokeStyle = s.isWicket ? '#ef4444' : s.runs === 6 ? '#facc15' : s.runs === 4 ? '#38bdf8' : '#a7f3d0';
-        ctx.stroke();
+      const list = Array.isArray(history) && history.length ? history.slice(-16) : [];
+      if (!list.length) {
+        ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 16px Inter'; ctx.fillText('Waiting for completed overs...', 20, h / 2);
+        return;
+      }
+      const maxR = Math.max(10, ...list.map((o) => o.runs || 0));
+      const padL = 24, padB = 22, padT = 18;
+      const plotW = w - padL - 10, plotH = h - padB - padT;
+      const bw = Math.max(10, Math.floor(plotW / list.length) - 6);
+      list.forEach((o, i) => {
+        const x = padL + i * (plotW / list.length) + 3;
+        const bh = Math.max(4, ((o.runs || 0) / maxR) * plotH);
+        const y = h - padB - bh;
+        ctx.fillStyle = o.wktsInOver > 0 ? '#ef4444' : o.runs >= 10 ? '#facc15' : '#38bdf8';
+        ctx.fillRect(x, y, bw, bh);
+        if (o.wktsInOver > 0) {
+          ctx.beginPath(); ctx.arc(x + bw / 2, y - 6, 4.5, 0, Math.PI * 2); ctx.fillStyle = '#ef4444'; ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+        }
+        ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 11px Inter'; ctx.textAlign = 'center';
+        ctx.fillText(String(o.over), x + bw / 2, h - 6);
+        if (o.runs > 0) { ctx.fillStyle = '#fff'; ctx.fillText(String(o.runs), x + bw / 2, Math.max(12, y - 12)); }
       });
     }
 
@@ -196,68 +209,74 @@
       const w = canvas.width, h = canvas.height;
       ctx.clearRect(0, 0, w, h);
       ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
-      for (let i = 1; i <= 3; i++) { const y = (h / 4) * i; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
-      const pts = Array.isArray(wormData) && wormData.length >= 2 ? wormData : [{ over: 1, runs: 6 }, { over: 5, runs: 32 }, { over: 10, runs: 68 }, { over: 15, runs: 112 }];
+      for (let i = 1; i <= 2; i++) { const y = (h / 3) * i; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      const pts = Array.isArray(wormData) && wormData.length >= 2 ? wormData : [];
+      if (!pts.length) return;
       const maxR = Math.max(20, ...pts.map((p) => p.runs || 0));
       ctx.beginPath(); ctx.strokeStyle = '#10b981'; ctx.lineWidth = 3;
-      pts.forEach((p, idx) => {
-        const x = (idx / Math.max(1, pts.length - 1)) * (w - 16) + 8;
-        const y = h - 8 - ((p.runs || 0) / maxR) * (h - 16);
-        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      });
+      const coords = pts.map((p, idx) => ({
+        x: (idx / Math.max(1, pts.length - 1)) * (w - 20) + 10,
+        y: h - 8 - ((p.runs || 0) / maxR) * (h - 16),
+        wkts: p.wktsInOver || 0
+      }));
+      coords.forEach((c, idx) => { if (idx === 0) ctx.moveTo(c.x, c.y); else ctx.lineTo(c.x, c.y); });
       ctx.stroke();
+      coords.forEach((c) => {
+        if (c.wkts > 0) {
+          ctx.beginPath(); ctx.arc(c.x, c.y, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#ef4444'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+        }
+      });
     }
 
-    function renderStatsDeck(d) {
-      const m = d.match;
-      if (!m) return;
+    function renderLeftDeck(d) {
+      const m = d.match; if (!m) return;
       const stage = d.ui?.activeStage || 'auto';
-      const mode = stage === 'wagon' ? 1 : stage === 'worm' ? 0 : stage === 'insights' ? 2 : deckIdx;
-      const bat = m.teams.batting, bowl = m.teams.bowling;
-      const winA = m.derived?.winProbability?.batting ?? 50;
-      const winB = 100 - winA;
-      const proj = (m.derived?.projectedScores || []).slice(0, 4);
+      const mode = stage === 'manhattan' ? 0 : stage === 'momentum' ? 1 : stage === 'insights' ? 2 : deckIdx;
 
       if (mode === 0) {
-        $('statsDeck').innerHTML = `
-          <div class="ghead"><span>📈 WIN PROBABILITY &amp; RUN-RATE WORM</span><span class="tag">LIVE PREDICTOR</span></div>
-          <div class="winbar"><div class="wa" style="width:${winA}%">${bat.code} ${winA}%</div><div class="wb" style="width:${winB}%">${winB}% ${bowl.code}</div></div>
-          <canvas id="wormCanvas" width="540" height="82" style="width:100%;height:82px;background:#02061799;border-radius:8px;border:1px solid #1e293b"></canvas>
-          <div class="proj-grid">${proj.map((p) => `<div class="proj-box"><small>${p.label}</small><b>${p.score}</b></div>`).join('')}</div>`;
-        drawWorm(document.getElementById('wormCanvas'), m.wormData);
+        const lastWkt = m.lastWicketText || 'No wicket fallen recently';
+        $('leftDeck').innerHTML = `
+          <div class="ghead"><span>📊 MANHATTAN RUNS-PER-OVER (REAL DATA)</span><span class="tag">RED DOT = WICKET</span></div>
+          <canvas id="manCanvas" width="560" height="190" style="width:100%;height:190px;background:#020617a8;border-radius:8px;border:1px solid #1e293b"></canvas>
+          <div class="fow-strip"><b>LAST WKT:</b> ${lastWkt}</div>`;
+        drawManhattan(document.getElementById('manCanvas'), m.overHistory);
       } else if (mode === 1) {
-        $('statsDeck').innerHTML = `
-          <div class="ghead"><span>🎯 LIVE 2D PITCH RADAR &amp; WAGON WHEEL</span><span class="tag">SHOT TRACKER</span></div>
-          <div class="radar-wrap">
-            <canvas id="wagonCanvas" width="186" height="186"></canvas>
-            <div class="radar-legend">
-              <div><span class="dot" style="background:#facc15"></span>SIX (6 Runs)</div>
-              <div><span class="dot" style="background:#38bdf8"></span>FOUR (4 Runs)</div>
-              <div><span class="dot" style="background:#a7f3d0"></span>1–3 Runs</div>
-              <div><span class="dot" style="background:#ef4444"></span>Wicket</div>
-            </div>
-          </div>`;
-        drawWagonWheel(document.getElementById('wagonCanvas'), m.wagonWheel);
+        const perfs = m.latestPerformance || [];
+        const perfHtml = perfs.length
+          ? perfs.map((p) => `<div class="stat-tile"><small>${p.label}</small><b>${p.runs}/${p.wickets}</b><div class="sub">Recent Momentum</div></div>`).join('')
+          : `<div class="stat-tile"><small>Current Partnership</small><b>${m.partnership.runs} (${m.partnership.balls}b)</b><div class="sub">Active Stand</div></div>`;
+        const ob = m.otherBowler;
+        const speed = m.ballSpeedKph ? `<div class="stat-tile"><small>Latest Ball Speed</small><b>${m.ballSpeedKph}</b><div class="sub">Radar Mention</div></div>` : '';
+        $('leftDeck').innerHTML = `
+          <div class="ghead"><span>⚡ MOMENTUM &amp; BOWLING SPELLS</span><span class="tag">${m.format || 'LIVE'}</span></div>
+          <div class="grid2">
+            ${perfHtml}
+            <div class="stat-tile"><small>Current Partnership</small><b>${m.partnership.runs} (${m.partnership.balls}b)</b><div class="sub">CRR ${m.derived?.crr || '0.00'}</div></div>
+            ${ob ? `<div class="stat-tile"><small>Other-End Bowler</small><b>${ob.name}</b><div class="sub">${ob.wickets}-${ob.runs} (${ob.overs}.${ob.balls} ov • Econ ${ob.econ})</div></div>` : ''}
+            ${speed}
+          </div>
+          <div class="fow-strip"><b>LAST WKT:</b> ${m.lastWicketText || 'Partnership building steadily'}</div>`;
       } else {
-        const oversTxt = m.derived?.oversText || '0.0';
-        const targetTxt = m.target ? `${m.derived?.runsNeeded ?? 0} off ${m.derived?.ballsRemaining ?? 0} balls` : (m.toss || '1st Innings');
-        $('statsDeck').innerHTML = `
-          <div class="ghead"><span>⚡ LIVE MATCH INSIGHTS &amp; MOMENTUM</span><span class="tag">${m.format || 'LIVE'}</span></div>
-          <div class="insight-grid">
-            <div class="ins-item"><small>Current Partnership</small><b>${m.partnership.runs} (${m.partnership.balls} balls)</b></div>
-            <div class="ins-item"><small>Current Run Rate</small><b>${m.derived?.crr || '0.00'} RPO</b></div>
-            <div class="ins-item"><small>${m.target ? 'Target Chase' : 'Toss / Situation'}</small><b style="font-size:17px">${targetTxt}</b></div>
-            <div class="ins-item"><small>Match Venue</small><b style="font-size:17px">${m.venue || 'International Stadium'}</b></div>
-          </div>`;
+        const proj = (m.derived?.projectedScores || []).slice(0, 4);
+        const targetTxt = m.target ? `Need ${m.derived?.runsNeeded ?? 0} off ${m.derived?.ballsRemaining ?? 0} balls` : (m.status || m.toss || 'Live');
+        $('leftDeck').innerHTML = `
+          <div class="ghead"><span>📋 MATCH SUMMARY &amp; PROJECTED TOTALS</span><span class="tag">${m.venue || 'LIVE'}</span></div>
+          <div class="grid2">
+            <div class="stat-tile"><small>Match Status</small><b style="font-size:17px">${targetTxt}</b></div>
+            <div class="stat-tile"><small>Toss Decision</small><b style="font-size:17px">${m.toss || 'Live Match'}</b></div>
+            ${proj.slice(0, 2).map((p) => `<div class="stat-tile"><small>Projected (${p.label})</small><b>${p.score}</b></div>`).join('')}
+          </div>
+          <div class="fow-strip"><b>TOURNAMENT:</b> ${m.tournament || 'Live Cricket'} • ${m.venue || ''}</div>`;
       }
     }
 
     function render(d, skew) {
       lastState = d;
-      const m = d.match;
-      if (!m) return;
+      const m = d.match; if (!m) return;
       const b = m.teams.batting, w = m.teams.bowling;
       const ov = m.derived.oversText || '0.0';
+
       $('tb').innerHTML = `${UI.flagImg(b, 'flag')}<div class="tinfo"><div class="tname">${b.name}</div><div><span class="tscore">${b.runs}-${b.wickets}</span><span class="tovers">${ov}</span></div></div>`;
       const wScore = w.runs > 0 || m.innings > 1 ? `<span class="tscore">${w.runs}-${w.wickets}</span>` : `<div class="yet">YET TO BAT</div>`;
       $('tw').innerHTML = `${UI.flagImg(w, 'flag')}<div class="tinfo"><div class="tname">${w.name}</div>${wScore}</div>`;
@@ -265,32 +284,49 @@
       const p = UI.eventPill(d, skew);
       const pill = $('pill'); pill.className = p.cls; pill.querySelector('.tx').textContent = p.text;
 
+      // Official Fetched Win Predictor (from Cricbuzz!)
+      const wp = m.officialWinProb;
+      const batPct = wp ? wp.batting : (m.derived?.winProbability?.batting ?? 50);
+      const drawPct = wp ? (wp.drawTie || 0) : 0;
+      const bowlPct = wp ? wp.bowling : (100 - batPct - drawPct);
+      $('wpSourceTag').textContent = wp ? 'CRICBUZZ OFFICIAL' : 'LIVE MODEL';
+      $('wpBar').innerHTML = `
+        <div class="wp-a" style="width:${Math.max(8, batPct)}%">${b.code} ${batPct}%</div>
+        ${drawPct > 0 ? `<div class="wp-d" style="width:${Math.max(8, drawPct)}%">DRAW ${drawPct}%</div>` : ''}
+        <div class="wp-b" style="width:${Math.max(8, bowlPct)}%">${bowlPct}% ${w.code}</div>`;
+      drawWorm(document.getElementById('wormCanvas'), m.wormData);
+
       const need = m.target ? `NEED ${m.derived.runsNeeded} OFF ${m.derived.ballsRemaining}` : (m.toss || m.status);
-      const winA = m.derived?.winProbability?.batting ?? 50;
-      $('strip').innerHTML = `<span>CRR : <b>${m.derived.crr || '-'}</b></span><span class="ps">P'SHIP : ${m.partnership.runs}(${m.partnership.balls})</span><span>WIN % : <b>${b.code} ${winA}%</b></span><span class="st">${need}</span>`;
+      $('strip').innerHTML = `<span>CRR : <b>${m.derived.crr || '-'}</b></span><span class="ps">P'SHIP : ${m.partnership.runs}(${m.partnership.balls})</span><span>WIN % : <b>${b.code} ${batPct}%${drawPct ? ` • DR ${drawPct}%` : ''}</b></span><span class="st">${need}</span>`;
 
       const po = m.previousOver, co = m.currentOver, s = UI.srcBadge(d);
       $('overs').innerHTML = `<div class="ov">Over ${po.number} ${UI.overChips(po)}<span class="eq">= ${po.runs}</span></div><div class="ov">Over ${co.number} ${UI.overChips(co)}<span class="eq">= ${co.runs}</span></div><span id="badge" class="${s.live ? 'live' : ''}">${s.label}</span>`;
 
-      renderStatsDeck(d);
+      renderLeftDeck(d);
 
+      // Separate Live Chat Poll
       const pl = m.poll, sum = (pl.optionA.votes || 0) + (pl.optionB.votes || 0), pa = sum === 0 ? 50 : Math.round(pl.optionA.votes / sum * 100);
-      $('pollQ').textContent = pl.question || 'WHO WINS TODAY? TYPE 1 OR 2 IN LIVE CHAT!';
+      $('pollQ').textContent = pl.question || 'LIVE FAN POLL — TYPE 1 OR 2 IN CHAT!';
       $('pollVotes').textContent = `${sum} VOTES`;
       $('pa').style.width = pa + '%'; $('pa').textContent = `${pl.optionA.label} ${pa}%`;
       $('pb').style.width = (100 - pa) + '%'; $('pb').textContent = `${100 - pa}% ${pl.optionB.label}`;
 
+      // Continuous English Duo Commentary
       const c = (d.commentary || [])[0];
-      $('commEn').textContent = c?.en || `${b.name} ${b.runs}-${b.wickets} (${ov} ov) vs ${w.name}. Like & Subscribe for live updates!`;
+      $('commSpeaker').textContent = c?.speaker ? `🎙 ${c.speaker} • LIVE ENGLISH DUO` : '🎙 LIVE ENGLISH DUO COMMENTARY';
+      $('commEn').textContent = c?.en || `${b.name} ${b.runs}-${b.wickets} (${ov} ov) vs ${w.name}. Like & Subscribe!`;
 
-      const tickerItems = [...(m.ticker || []), '👍 LIKE & SUBSCRIBE FOR 24/7 LIVE CRICKET', '💬 TYPE 1 OR 2 IN LIVE CHAT TO VOTE IN OUR POLL!'];
+      const tickerItems = [...(m.ticker || []), '👍 LIKE & SUBSCRIBE FOR 24/7 LIVE CRICKET', '💬 TYPE 1 OR 2 IN LIVE CHAT TO VOTE IN THE FAN POLL!'];
       $('ticker').innerHTML = `<span class="tag">LIVE</span>${tickerItems.join('   •   ')}`;
 
-      const bt = m.batters || [], bo = m.bowler;
-      const card = (x) => `<div class="card b">${UI.avatar(x, b.primaryColor)}<div class="big">${x.runs}<small>(${x.balls})</small></div>${x.onStrike ? '<div class="strike">🏏</div>' : ''}<div class="mini">4s: ${x.fours} &nbsp;6s: ${x.sixes} &nbsp;SR: ${x.sr || '0.0'}</div><div class="nm">${x.name}</div></div>`;
-      $('cards').innerHTML = bt.map(card).join('') + (bo ? `<div class="card bw"><div class="role">Bowler</div>${UI.avatar(bo, w.primaryColor)}<div class="big">${bo.wickets}-${bo.runs}<small>(${bo.oversText})</small></div><div class="mini">Econ: ${bo.econ}</div><div class="nm">${bo.name}</div></div>` : '');
+      // Bottom 4-Card Player Row: Striker | Non-Striker | UP NEXT | Bowler
+      const bt = m.batters || [], bo = m.bowler, nx = (m.nextBatters || [])[0];
+      const batCard = (x) => `<div class="card b">${UI.avatar(x, b.primaryColor)}<div class="big">${x.runs}<small>(${x.balls})</small></div>${x.onStrike ? '<div class="strike">🏏</div>' : ''}<div class="mini">4s: ${x.fours} &nbsp;6s: ${x.sixes} &nbsp;SR: ${x.sr || '0.0'}</div><div class="nm">${x.name}</div></div>`;
+      const nextCard = `<div class="card nx"><div class="role">UP NEXT</div>${nx ? UI.avatar(nx, b.primaryColor) : '<div style="font-size:32px;margin-top:26px">🏏</div>'}<div class="nm">${nx ? nx.name : 'TO FOLLOW'}</div></div>`;
+      const bowlCard = bo ? `<div class="card bw"><div class="role">BOWLER</div>${UI.avatar(bo, w.primaryColor)}<div class="big">${bo.wickets}-${bo.runs}<small>(${bo.oversText})</small></div><div class="mini">Econ: ${bo.econ}</div><div class="nm">${bo.name}</div></div>` : '';
+      $('cards').innerHTML = bt.slice(0, 2).map(batCard).join('') + nextCard + bowlCard;
 
-      // Full-screen VFX Stinger
+      // Full-Screen Frosted-Glass VFX Stinger (Every Ball + DRS Reviews!)
       const stg = d.ui?.stinger;
       const vfx = $('vfx');
       if (stg && Date.now() - skew() - stg.ts < 4500) {

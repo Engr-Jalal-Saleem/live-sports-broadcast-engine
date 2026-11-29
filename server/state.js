@@ -1033,6 +1033,46 @@ class MatchStateManager extends EventEmitter {
     if (Array.isArray(patch.fallOfWickets)) this.state.fallOfWickets = clone(patch.fallOfWickets);
     if (patch.previousOver) this.state.previousOver = clone(patch.previousOver);
     if (patch.currentOver) this.state.currentOver = clone(patch.currentOver);
+    if (patch.officialWinProb && typeof patch.officialWinProb === 'object') {
+      this.state.officialWinProb = clone(patch.officialWinProb);
+    }
+    if (Array.isArray(patch.latestPerformance) && patch.latestPerformance.length > 0) {
+      this.state.latestPerformance = clone(patch.latestPerformance);
+    }
+    if (patch.udrs && typeof patch.udrs === 'object') {
+      this.state.udrs = clone(patch.udrs);
+    }
+    if (patch.otherBowler && typeof patch.otherBowler === 'object') {
+      this.state.otherBowler = clone(patch.otherBowler);
+    }
+    if (Array.isArray(patch.nextBatters) && patch.nextBatters.length > 0) {
+      this.state.nextBatters = clone(patch.nextBatters);
+    }
+    if (patch.lastWicketText) {
+      this.state.lastWicketText = String(patch.lastWicketText);
+    }
+    if (patch.ballSpeedKph) {
+      this.state.ballSpeedKph = String(patch.ballSpeedKph);
+    }
+    if (Array.isArray(patch.overHistory) && patch.overHistory.length > 0) {
+      this.state.overHistory = clone(patch.overHistory);
+      this.state.wormData = patch.overHistory.map((o) => ({
+        over: o.over,
+        runs: o.score,
+        wickets: o.wickets,
+        overRuns: o.runs,
+        wktsInOver: o.wktsInOver
+      }));
+    }
+    if (patch.reviewEvent?.active && this.state.lastReviewDetail !== patch.reviewEvent.detail) {
+      this.state.lastReviewDetail = patch.reviewEvent.detail;
+      this.uiState.stinger = {
+        type: 'DRS',
+        label: patch.reviewEvent.label || 'THIRD UMPIRE REVIEW',
+        sublabel: patch.reviewEvent.detail || 'DECISION PENDING — CHECKING REPLAYS',
+        ts: Date.now()
+      };
+    }
 
     // Team name/code updates
     if (patch.teams?.batting) {
@@ -1183,16 +1223,27 @@ class MatchStateManager extends EventEmitter {
       let stinger = null;
       if (isWicket) {
         eventKey = 'W';
-        stinger = { type: 'WICKET', label: 'WICKET!', sublabel: `${striker.name} OUT • ${bowler.shortName} strikes!`, ts: Date.now() };
+        stinger = { type: 'WICKET', label: 'BIG WICKET!', sublabel: `${striker.name} OUT • ${bowler.shortName} strikes!`, ts: Date.now() };
       } else if (extra === 'WD') {
         eventKey = 'WD';
+        stinger = { type: 'WIDE', label: runs > 0 ? `WIDE +${runs + 1}` : 'WIDE +1', sublabel: `${bowler.shortName} strays down the leg/off side`, ts: Date.now() };
       } else if (extra === 'NB') {
         eventKey = 'NB';
-        stinger = { type: 'FREEHIT', label: 'NO BALL!', sublabel: 'FREE HIT COMING UP', ts: Date.now() };
+        stinger = { type: 'FREEHIT', label: 'NO BALL • FREE HIT!', sublabel: `${bowler.shortName} oversteps — Free Hit coming up!`, ts: Date.now() };
+      } else if (extra === 'LB') {
+        eventKey = String(runs);
+        stinger = { type: 'EXTRA', label: `LEG BYE +${runs || 1}`, sublabel: `${bat.name} add ${runs || 1} to the total`, ts: Date.now() };
+      } else if (extra === 'B') {
+        eventKey = String(runs);
+        stinger = { type: 'EXTRA', label: `BYE +${runs || 1}`, sublabel: `${bat.name} sneak ${runs || 1} extra`, ts: Date.now() };
       } else if (runs === 6) {
         stinger = { type: 'SIX', label: 'MAXIMUM SIX!', sublabel: `${striker.name} sends it into the stands!`, ts: Date.now() };
       } else if (runs === 4) {
         stinger = { type: 'FOUR', label: 'CRACKING FOUR!', sublabel: `${striker.name} pierces the field!`, ts: Date.now() };
+      } else if (runs >= 1 && runs <= 3) {
+        stinger = { type: 'RUN', label: runs === 1 ? '1 RUN' : `${runs} RUNS`, sublabel: `${striker.name} (${striker.runs}) • ${bat.name} ${bat.runs}-${bat.wickets}`, ts: Date.now() };
+      } else {
+        stinger = { type: 'DOT', label: 'DOT BALL', sublabel: `Tight line from ${bowler.shortName}`, ts: Date.now() };
       }
 
       this.uiState.lastBallAnimation = { angle, runs, isWicket, extra, label: ballLabel, ts: Date.now() };

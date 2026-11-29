@@ -236,22 +236,136 @@ class CricbuzzWebProvider {
     const statusText = String(header.status || mini.status || header.state || 'LIVE').toUpperCase();
     const venue = header.venue ? `${header.venue.name || ''}${header.venue.city ? `, ${header.venue.city}` : ''}` : undefined;
 
-    // Extract latest real ball-by-ball commentary line if present in embedded flight JSON
+    // 1. Official Fetched Win Predictor directly from Cricbuzz JSON
+    let officialWinProb = null;
+    const rawWp = extractObject(text, 'winProbability')?.value;
+    if (rawWp && rawWp.team1 && rawWp.team2) {
+      const t1IsBat = Number(rawWp.team1.id) === Number(batTeamId);
+      const batPct = Number(t1IsBat ? rawWp.team1.percent : rawWp.team2.percent);
+      const bowlPct = Number(t1IsBat ? rawWp.team2.percent : rawWp.team1.percent);
+      const drawPct = Number(rawWp.drawTiePercent || 0);
+      if (Number.isFinite(batPct) && Number.isFinite(bowlPct)) {
+        officialWinProb = {
+          batting: batPct,
+          bowling: bowlPct,
+          drawTie: drawPct,
+          battingName: (t1IsBat ? rawWp.team1.shortName : rawWp.team2.shortName) || batInfo?.shortName || 'BAT',
+          bowlingName: (t1IsBat ? rawWp.team2.shortName : rawWp.team1.shortName) || bowlInfo?.shortName || 'BOWL',
+          source: 'cricbuzz_official'
+        };
+      }
+    }
+
+    // 2. Real Over-by-Over History (Manhattan & Run-Rate Worm with real wickets!)
+    const overHistory = [];
+    const seenOvers = new Set();
+    for (const sep of extractAll(text, 'overSeparator')) {
+      if (!sep || typeof sep !== 'object') continue;
+      const ovNum = Math.round(Number(sep.overNum || 0));
+      if (!ovNum || seenOvers.has(ovNum)) continue;
+      seenOvers.add(ovNum);
+      const summary = String(sep.o_summary || '').trim();
+      const ballsArr = summary ? summary.split(/\s+/).filter(Boolean) : [];
+      const wktsInOver = ballsArr.filter((b) => /^W/i.test(b)).length;
+      overHistory.push({
+        over: ovNum,
+        runs: Number(sep.runs ?? 0),
+        score: Number(sep.score ?? 0),
+        wickets: Number(sep.wickets ?? 0),
+        wktsInOver,
+        summary
+      });
+    }
+    overHistory.sort((a, b) => a.over - b.over);
+
+    // 3. Real Latest Performance (Last 5 overs / Last 10 overs)
+    const latestPerformance = Array.isArray(mini.latestPerformance)
+      ? mini.latestPerformance.map((p) => ({
+        label: String(p.label || ''),
+        runs: Number(p.runs || 0),
+        wickets: Number(p.wkts ?? p.wickets ?? 0)
+      }))
+      : [];
+
+    // 4. Other-end bowler
+    const bw2 = mini.bowlerNonStriker;
+    let otherBowler = null;
+    if (bw2 && bw2.name) {
+      const bo2 = parseOvers(bw2.overs);
+      otherBowler = {
+        id: `cb-${bw2.id}`,
+        name: bw2.name,
+        overs: bo2.overs,
+        balls: bo2.ballsInOver,
+        maidens: Number(bw2.maidens || 0),
+        runs: Number(bw2.runs || 0),
+        wickets: Number(bw2.wickets || 0),
+        econ: Number(bw2.economy || 0).toFixed(2),
+        headshotUrl: faceUrl(faces.get(String(bw2.id)))
+      };
+    }
+
+    // 5. Real Upcoming Batters (from embedded batting squad, excluding active batters)
+    const activeIds = new Set([striker?.id, non?.id].filter(Boolean).map(String));
+    const nextBatters = [];
+    const squadRe = /"id":(\d+),"name":"([^"]+)"[^{}]{0,260}?"teamId":(\d+)[^{}]{0,220}?"faceImageId":(\d+)/g;
+    let sm;
+    const seenNext = new Set();
+    while ((sm = squadRe.exec(text))) {
+      const [, pid, pname, tid, fid] = sm;
+      if (Number(tid) === Number(batTeamId) && !activeIds.has(pid) && !seenNext.has(pid)) {
+        seenNext.add(pid);
+        nextBatters.push({
+          id: `cb-${pid}`,
+          name: pname,
+          initials: pname.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase(),
+          headshotUrl: faceUrl(fid)
+        });
+        if (nextBatters.length >= 4) break;
+      }
+    }
+
+    // 6. Latest real ball-by-ball commentary + DRS/Third Umpire Review & Ball Speed detection
     let latestCommentaryEn = null;
+    let reviewEvent = null;
+    let ballSpeedKph = null;
     const commRe = /"commText":"((?:[^"\\]|\\.)*)"/g;
     let cm;
-    while ((cm = commRe.exec(text))) {
+    let checked = 0;
+    while ((cm = commRe.exec(text)) && checked < 6) {
       const cleaned = cm[1]
         .replace(/\\u003c[^\\]*?\\u003e/g, '')
         .replace(/<[^>]+>/g, '')
         .replace(/\\n/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
-      if (cleaned.length >= 25 && !/^1[0-9]:|^0[0-9]:|^2[0-3]:/.test(cleaned)) {
-        latestCommentaryEn = cleaned.length > 155 ? `${cleaned.slice(0, 152)}...` : cleaned;
-        break;
+      if (cleaned.length >= 20 && !/^1[0-9]:|^0[0-9]:|^2[0-3]:/.test(cleaned)) {
+        if (!latestCommentaryEn) {
+          latestCommentaryEn = cleaned.length > 165 ? `${cleaned.slice(0, 162)}...` : cleaned;
+        }
+        if (!ballSpeedKph) {
+          const sp = cleaned.match(/(\d{2,3}(?:\.\d)?)\s*(?:kph|km\/h|kmph)/i);
+          if (sp) ballSpeedKph = `${sp[1]} km/h`;
+        }
+        if (!reviewEvent && checked < 2 && /\b(third umpire|drs|udrs|review|referred upstairs|decision pending|run out check|stumping check)\b/i.test(cleaned)) {
+          reviewEvent = {
+            active: true,
+            label: /third umpire|referred upstairs|run out|stumping/i.test(cleaned) ? 'THIRD UMPIRE REVIEW' : 'DRS REVIEW',
+            detail: cleaned.slice(0, 110)
+          };
+        }
+        checked += 1;
       }
     }
+
+    // 7. DRS / UDRS remaining reviews metadata
+    const udrs = mini.matchUdrs && typeof mini.matchUdrs === 'object'
+      ? {
+        team1Remaining: mini.matchUdrs.team1Remaining ?? null,
+        team2Remaining: mini.matchUdrs.team2Remaining ?? null,
+        active: Boolean(reviewEvent?.active)
+      }
+      : { team1Remaining: null, team2Remaining: null, active: Boolean(reviewEvent?.active) };
 
     const patch = {
       matchId: String(matchId),
@@ -290,9 +404,17 @@ class CricbuzzWebProvider {
       ballsInOver: ov.ballsInOver,
       partnership: mini.partnerShip ? { runs: mini.partnerShip.runs, balls: mini.partnerShip.balls } : undefined,
       batters: batters.length ? batters : undefined,
+      nextBatters: nextBatters.length ? nextBatters : undefined,
       bowler,
+      otherBowler,
       currentOver,
       previousOver,
+      overHistory: overHistory.length ? overHistory : undefined,
+      officialWinProb,
+      latestPerformance,
+      udrs,
+      reviewEvent,
+      ballSpeedKph,
       latestCommentaryEn,
       lastWicketText: mini.lastWicket || null,
       sourceUpdatedAt: mini.responseLastUpdated ? new Date(Number(mini.responseLastUpdated) * 1000).toISOString() : null,
