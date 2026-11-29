@@ -236,7 +236,7 @@ class CloudRTMPStreamer {
       args.push('-map', '0:v', '-map', '1:a', '-f', 'flv', rtmpOutputs[0]);
     } else if (rtmpOutputs.length > 1) {
       const teeSpec = rtmpOutputs.map((url) => `[f=flv:onfail=ignore]${url}`).join('|');
-      args.push('-f', 'tee', '-map', '0:v', '-map', '1:a', teeSpec);
+      args.push('-flags', '+global_header', '-map', '0:v', '-map', '1:a', '-f', 'tee', teeSpec);
     }
 
     return args;
