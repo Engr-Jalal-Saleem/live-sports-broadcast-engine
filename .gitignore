@@ -3,7 +3,11 @@ node_modules/
 logs/
 tmp/
 *.log
-*.mp3
-*.wav
-!public/audio/**
+*.mp4
+*.flv
+public/audio/generated/*.mp3
+public/audio/generated/*.wav
+highlights/*.mp4
+highlights/**/*.mp4
+data/kpi_log.jsonl
 .DS_Store

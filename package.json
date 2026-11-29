@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
-    "stream:cloud": "node server/streamer/cli.js"
+    "stream:cloud": "node server/streamer/cli.js",
+    "test": "node --test tests/unit/*.test.js"
   },
   "keywords": [
     "cricket",

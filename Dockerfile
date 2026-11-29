@@ -9,11 +9,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     chromium \
     fonts-noto \
     fonts-noto-core \
+    fonts-noto-extra \
     fonts-noto-color-emoji \
     python3 \
     python3-pip \
     ca-certificates \
     curl \
+    && fc-cache -f \
     && pip3 install --no-cache-dir --break-system-packages edge-tts \
     && rm -rf /var/lib/apt/lists/*
 
