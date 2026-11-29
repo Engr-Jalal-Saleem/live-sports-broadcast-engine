@@ -252,7 +252,7 @@
     }
     function startRtmp(profile) {
       const k = $('ytKey').value.trim();
-      const targets = k ? [{ platform: 'youtube', rtmpUrl: 'rtmp://a.rtmp.youtube.com/live2', streamKey: k }] : [];
+      const targets = k ? [{ name: 'youtube', url: 'rtmp://a.rtmp.youtube.com/live2', key: k }] : undefined;
       post('/api/rtmp/start', { profile, targets }).then((r) => { $('rtmpBox').textContent = JSON.stringify(r, null, 2); });
     }
     async function genPublishing() {
