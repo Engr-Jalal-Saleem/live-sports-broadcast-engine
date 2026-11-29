@@ -41,3 +41,21 @@ test('fetchMatchState parses a minimal embedded page', async () => {
   assert.strictEqual(s.batters[0].onStrike, true);
   assert.strictEqual(s.currentOver.balls.length, 2);
 });
+
+test('state swaps sides on innings change and resets on a new match (no accumulated garbage)', () => {
+  const { MatchStateManager } = require('../../server/state');
+  const { AICommentaryEngine } = require('../../server/commentary/aiCommentary');
+  const sm = new MatchStateManager(new AICommentaryEngine());
+  const base = { format: 'ODI', maxOvers: 50, force: true };
+  sm.applyExternalScoreSync({ ...base, teams: { batting: { name: 'Pakistan A', code: 'PAKA', runs: 216, wickets: 9, overs: 50, ballsInOver: 0 }, bowling: { name: 'Sri Lanka A', code: 'SLA' } }, runs: 216, wickets: 9, overs: 50, ballsInOver: 0 });
+  sm.applyExternalScoreSync({ ...base, teams: { batting: { name: 'Sri Lanka A', code: 'SLA', runs: 18, wickets: 0, overs: 2, ballsInOver: 2 }, bowling: { name: 'Pakistan A', code: 'PAKA', runs: 216, wickets: 9, overs: 50, ballsInOver: 0 } }, runs: 18, wickets: 0, overs: 2, ballsInOver: 2, innings: 2 });
+  const t = sm.getSnapshot().match.teams;
+  assert.strictEqual(t.batting.name, 'Sri Lanka A');
+  assert.strictEqual(t.batting.runs, 18);
+  assert.strictEqual(t.bowling.runs, 216);
+  sm.applyExternalScoreSync({ ...base, teams: { batting: { name: 'India', code: 'IND', runs: 5, wickets: 0, overs: 1, ballsInOver: 0 }, bowling: { name: 'New Zealand', code: 'NZ' } }, runs: 5, wickets: 0, overs: 1, ballsInOver: 0 });
+  const t2 = sm.getSnapshot().match.teams;
+  assert.strictEqual(t2.batting.name, 'India');
+  assert.strictEqual(t2.batting.runs, 5);
+  assert.strictEqual(t2.bowling.runs, 0);
+});

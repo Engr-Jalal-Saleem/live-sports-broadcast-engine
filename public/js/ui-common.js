@@ -63,7 +63,7 @@
   function srcBadge(d) {
     const p = d.feed && d.feed.activeProvider;
     const sim = d.feed && (d.feed.simulatorRunning || d.feed.mode === 'simulator');
-    const live = p && !sim && !['simulator', 'preset', 'manual'].includes(p);
+    const live = p && !sim && !['simulator', 'preset', 'manual', 'offline'].includes(p);
     return { live, label: live ? `LIVE • ${p.toUpperCase()}` : 'DEMO DATA' };
   }
   window.UI = { flagImg, flagFor, avatar, overChips, fit, connect, eventPill, srcBadge };

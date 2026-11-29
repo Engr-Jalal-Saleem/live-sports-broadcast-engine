@@ -406,6 +406,7 @@ class HybridCricketFeed {
         const latencyMs = typeof patch?.latencyMs === 'number' ? patch.latencyMs : 0;
         this._recordProviderSuccess(name, latencyMs);
 
+        if (this.simTimer) { clearInterval(this.simTimer); this.simTimer = null; } // live data is authoritative: never mix with the simulator
         const syncResult = this.stateManager.applyExternalScoreSync(patch);
         this.lastApiStatus = syncResult?.applied
           ? `synced_${name}_${new Date(this.nowFn()).toISOString()}`
@@ -425,16 +426,11 @@ class HybridCricketFeed {
       }
     }
 
-    // All providers failed or unavailable -> graceful simulator/preset fallback
-    this.activeProvider = 'simulator';
+    // All providers failed: keep the last real data on air, never fabricate balls. Polling keeps retrying.
     this.fallbackReason = errors.length > 0 ? errors.join('; ') : 'no_configured_providers';
-    this.lastApiStatus = `fallback_simulator:${this.fallbackReason}`;
-    this._syncProviderMeta({
-      activeProvider: 'simulator',
-      fallbackReason: this.fallbackReason,
-      mode: 'simulator'
-    });
-    return { ok: false, fallback: 'simulator', fallbackReason: this.fallbackReason };
+    this.lastApiStatus = `reconnecting:${this.fallbackReason}`;
+    this._syncProviderMeta({ activeProvider: 'offline', fallbackReason: this.fallbackReason, mode: 'live' });
+    return { ok: false, fallback: 'hold_last', fallbackReason: this.fallbackReason };
   }
 }
 

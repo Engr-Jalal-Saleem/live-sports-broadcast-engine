@@ -925,6 +925,51 @@ class MatchStateManager extends EventEmitter {
     this.emitState();
   }
 
+
+  // Keeps the on-air teams in sync with the provider: innings change (swap sides) or a brand new match (reset).
+  _alignTeamsToPatch(patch) {
+    const inBat = patch.teams?.batting?.name;
+    const inBowl = patch.teams?.bowling?.name;
+    if (!inBat) return;
+    const norm = (x) => String(x || '').trim().toLowerCase();
+    const st = this.state;
+    const curBat = st.teams.batting;
+    const curBowl = st.teams.bowling;
+    const resetPlay = () => {
+      st.batters = [];
+      st.bowler = { id: 'bowl-0', name: 'Bowler', shortName: 'Bowler', style: '', overs: 0, balls: 0, maidens: 0, runs: 0, wickets: 0, initials: 'B', jersey: 0, headshotUrl: null };
+      st.nextBatters = [];
+      st.currentOver = { number: 1, runs: 0, balls: [] };
+      st.previousOver = { number: 0, runs: 0, balls: [] };
+      st.wormData = [];
+      st.wagonWheel = [];
+      st.fallOfWickets = [];
+      st.partnership = { runs: 0, balls: 0 };
+      st.target = null;
+    };
+    const PALETTE = [['#059669', '#10b981'], ['#1d4ed8', '#2563eb'], ['#b91c1c', '#ef4444'], ['#7c3aed', '#8b5cf6'], ['#c2410c', '#f97316'], ['#0e7490', '#06b6d4']];
+    const mk = (name, code) => {
+      let h = 0; for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      const [a, b] = PALETTE[h % PALETTE.length];
+      return { code: code || String(name).slice(0, 3).toUpperCase(), name, primaryColor: a, secondaryColor: b, accentColor: '#facc15', flagEmoji: '',
+        runs: 0, wickets: 0, overs: 0, ballsInOver: 0, extras: { wides: 0, noBalls: 0, byes: 0, legByes: 0 } };
+    };
+    if (norm(inBat) === norm(curBat.name)) return;
+    if (norm(inBat) === norm(curBowl.name)) {
+      st.teams.batting = curBowl;       // innings change: sides swap
+      st.teams.bowling = curBat;
+      resetPlay();
+      st.teams.batting.runs = 0; st.teams.batting.wickets = 0; st.teams.batting.overs = 0; st.teams.batting.ballsInOver = 0;
+      return;
+    }
+    // different match entirely
+    st.teams.batting = mk(inBat, patch.teams.batting.code);
+    st.teams.bowling = mk(inBowl || 'Opponent', patch.teams.bowling?.code);
+    if (st.teams.bowling.primaryColor === st.teams.batting.primaryColor) st.teams.bowling.primaryColor = '#1d4ed8';
+    resetPlay();
+    st.innings = 1;
+  }
+
   applyExternalScoreSync(patch) {
     if (!patch || typeof patch !== 'object') {
       return { applied: false, reason: 'empty_patch' };
@@ -958,6 +1003,8 @@ class MatchStateManager extends EventEmitter {
         return { applied: false, reason: 'manual_override_hold' };
       }
     }
+
+    this._alignTeamsToPatch(patch);
 
     const bat = this.state.teams.batting;
     const bowl = this.state.teams.bowling;

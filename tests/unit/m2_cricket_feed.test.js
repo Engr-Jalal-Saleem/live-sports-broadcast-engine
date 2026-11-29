@@ -117,7 +117,7 @@ describe('HybridCricketFeed (server/feeds/cricketFeed.js)', () => {
     assert.equal(feed.getStatus().providerHealth.entitysport.disabledAuth, true);
   });
 
-  it('falls back gracefully to simulator/preset when all keys are blank and public fails', async (t) => {
+  it('holds last real data (never fabricates balls) when every provider fails', async (t) => {
     const sm = new MatchStateManager();
     const feed = new HybridCricketFeed(sm, {
       env: { CRICKET_API_PROVIDER: 'auto', CRICKET_MATCH_ID: 'm-1' },
@@ -137,9 +137,9 @@ describe('HybridCricketFeed (server/feeds/cricketFeed.js)', () => {
 
     const r = await feed.pollOnce();
     assert.equal(r.ok, false);
-    assert.equal(r.fallback, 'simulator');
+    assert.equal(r.fallback, 'hold_last');
     assert.ok(sm.providerMeta.fallbackReason.includes('public:CDN_BLOCKED'));
-    assert.equal(sm.providerMeta.activeProvider, 'simulator');
+    assert.equal(sm.providerMeta.activeProvider, 'offline');
   });
 
   it('respects 0ms manual override precedence over stale API poll', async (t) => {
