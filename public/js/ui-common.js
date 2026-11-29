@@ -15,8 +15,8 @@
     return `<img class="${cls}" src="${src}" alt="${team.name}">`;
   }
   function avatar(p, color) {
-    if (p && p.headshotUrl) return `<img class="avatar" src="${p.headshotUrl}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'avatar silhouette',innerHTML:'${(p.initials || '').replace(/'/g, '')}'}))">`;
-    const ini = (p && p.initials) || '?';
+    if (p && p.headshotUrl) return `<img class="avatar" src="${p.headshotUrl}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'avatar silhouette',innerHTML:''}))">`;
+    const ini = (p && p.name ? p.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() : '?');
     return `<div class="avatar silhouette" style="--jc:${color || '#16a34a'}"><svg viewBox="0 0 100 100"><circle cx="50" cy="34" r="19" fill="#e9c9a4"/><path d="M12 100c2-30 20-40 38-40s36 10 38 40z" fill="var(--jc)"/><path d="M31 30c0-14 9-20 19-20s19 6 19 20c-6-8-12-10-19-10s-13 2-19 10z" fill="#1f1a17"/></svg><b>${ini}</b></div>`;
   }
   function chip(b) {
