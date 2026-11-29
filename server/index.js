@@ -15,9 +15,11 @@ const { YouTubeChatPoller } = require('./chat/youtubeChatPoller');
 const { createDataAndSchedulerRouter } = require('./routes/dataAndScheduler');
 const { createStreamingAndAudioRouter } = require('./routes/streamingAndAudio');
 const { createPublishingAndOpsRouter } = require('./routes/publishingAndOps');
+const { createMatchManagerRouter } = require('./routes/matchManager');
 const { PublishingPackager } = require('./publishing/thumbnailAndSeo');
 const { HighlightClipper } = require('./highlights/highlightClipper');
 const { SheetsTracker } = require('./integrations/sheetsTracker');
+const { MatchManager } = require('./manager/matchManager');
 
 const PORT = Number(process.env.PORT || 4040);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -64,9 +66,18 @@ const autoRunner = new AutoRunner({
     } catch (e) { console.error('[autoRunner] ensure streams failed:', e.message); }
   }
 });
+const matchManager = new MatchManager({
+  stateManager,
+  feed: cricketFeed,
+  autoRunner,
+  chatPoller,
+  publishingPackager,
+  sheetsTracker
+});
 app.use(createDataAndSchedulerRouter({ stateManager, feed: cricketFeed, autoRunner, chatPoller }));
 app.use(createStreamingAndAudioRouter({ stateManager, commentary: commentaryEngine, audioMixer, rtmpStreamer }));
 app.use(createPublishingAndOpsRouter({ stateManager, publishingPackager, highlightClipper, sheetsTracker, rtmpStreamer, audioMixer }));
+app.use(createMatchManagerRouter({ matchManager, stateManager, autoRunner, chatPoller }));
 
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });

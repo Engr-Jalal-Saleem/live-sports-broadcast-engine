@@ -139,6 +139,40 @@
     <!-- Right Column: Automation Controls -->
     <div>
       <div class="card">
+        <h2>Universal Match Manager (Any Live or Future Match)</h2>
+        <div class="row">
+          <button class="btn-blue" onclick="loadManagerMatches()">🔄 Refresh Live Matches</button>
+          <button class="btn-green" onclick="releaseAuto()">🤖 Release to Autonomous</button>
+        </div>
+        <div id="matchList" style="max-height:170px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:10px"></div>
+        <div style="border-top:1px solid #1e293b;padding-top:10px">
+          <div style="font-size:11px;font-weight:700;color:#94a3b8;margin-bottom:6px;text-transform:uppercase">Manager Parameter Overrides (Applies to Any Match)</div>
+          <div class="row">
+            <input id="pTour" type="text" placeholder="Tournament Name" />
+            <input id="pVenue" type="text" placeholder="Venue" />
+          </div>
+          <div class="row">
+            <input id="pBatName" type="text" placeholder="Team A Name" />
+            <input id="pBatCode" type="text" placeholder="Code (e.g. NZ)" style="max-width:90px" />
+            <input id="pBowlName" type="text" placeholder="Team B Name" />
+            <input id="pBowlCode" type="text" placeholder="Code (e.g. IND)" style="max-width:90px" />
+          </div>
+          <div class="row">
+            <input id="pPollQ" type="text" placeholder="Poll Question (e.g. WHO WINS TODAY?)" />
+            <input id="pTicker" type="text" placeholder="Ticker (separate items with | )" />
+          </div>
+          <div class="row">
+            <input id="pPriority" type="text" placeholder="Auto Priority (PAK,IND,SL,PSL,IPL,ICC)" />
+            <input id="pYtVid" type="text" placeholder="YouTube Live Video ID (chat poll)" />
+          </div>
+          <div class="row">
+            <button class="btn-green" onclick="applyParams()">✅ Apply Parameters</button>
+            <button class="btn-amber" onclick="createCustomMatch()">➕ Launch Custom Match</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
         <h2>Zero-Touch Auto-Runner &amp; Scheduler</h2>
         <div class="row">
           <button class="btn-green" id="btnAutoToggle" onclick="toggleAuto()">Auto-Runner: ON</button>
@@ -306,6 +340,75 @@
       } catch (_) {}
     }
 
+    async function loadManagerMatches() {
+      try {
+        const r = await fetch('/api/manager/matches').then((res) => res.json());
+        if (!r.ok) return;
+        if (r.priorityTokens?.length && !$('pPriority').value) $('pPriority').value = r.priorityTokens.join(',');
+        if (r.youtubeVideoId && !$('pYtVid').value) $('pYtVid').value = r.youtubeVideoId;
+        const rows = (r.matches || []).slice(0, 14).map((m) => {
+          const active = String(m.id) === String(r.activeMatchId);
+          const badge = m.status === 'live' ? '<span style="color:#10b981;font-weight:800">● LIVE</span>' : `<span style="color:#94a3b8">${String(m.status || '').toUpperCase()}</span>`;
+          return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:${active ? '#064e3b' : '#111c34'};border:1px solid ${active ? '#10b981' : '#1e293b'};border-radius:8px;padding:7px 10px">
+            <div style="min-width:0">
+              <div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${badge} ${m.title} <span style="color:#facc15">(${m.format || ''})</span></div>
+              <div style="font-size:11px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m.statusText || m.tournament || ''}</div>
+            </div>
+            <button class="${active ? 'btn-active' : 'btn-green'}" style="padding:5px 10px;font-size:11px;flex:none" onclick="selectMatch('${m.id}')">${active ? 'ON AIR' : '▶ Go Live'}</button>
+          </div>`;
+        }).join('');
+        $('matchList').innerHTML = rows || '<div style="font-size:12px;color:#94a3b8">No live matches discovered right now.</div>';
+      } catch (_) {}
+    }
+
+    async function selectMatch(matchId) {
+      $('schedBox').textContent = `Switching broadcast to match ${matchId}...`;
+      const r = await post('/api/manager/select', { matchId, lock: true });
+      $('schedBox').textContent = JSON.stringify({ switchedTo: r.matchId, manualLock: r.manualLock }, null, 2);
+      loadManagerMatches();
+      refreshMeta();
+    }
+
+    async function applyParams() {
+      const payload = {};
+      if ($('pTour').value.trim()) payload.tournament = $('pTour').value.trim();
+      if ($('pVenue').value.trim()) payload.venue = $('pVenue').value.trim();
+      if ($('pBatName').value.trim() || $('pBatCode').value.trim()) {
+        payload.battingTeam = { name: $('pBatName').value.trim() || undefined, code: $('pBatCode').value.trim() || undefined };
+      }
+      if ($('pBowlName').value.trim() || $('pBowlCode').value.trim()) {
+        payload.bowlingTeam = { name: $('pBowlName').value.trim() || undefined, code: $('pBowlCode').value.trim() || undefined };
+      }
+      if ($('pPollQ').value.trim()) payload.poll = { question: $('pPollQ').value.trim() };
+      if ($('pTicker').value.trim()) payload.ticker = $('pTicker').value.trim();
+      if ($('pPriority').value.trim()) payload.priorityTokens = $('pPriority').value.trim();
+      if ($('pYtVid').value.trim()) payload.youtubeVideoId = $('pYtVid').value.trim();
+      const r = await post('/api/manager/params', payload);
+      $('opsBox').textContent = r.ok ? 'Manager parameters applied live to 16:9 & 9:16 views!' : JSON.stringify(r);
+      refreshMeta();
+    }
+
+    async function createCustomMatch() {
+      const r = await post('/api/manager/custom-match', {
+        tournament: $('pTour').value.trim() || 'INTERNATIONAL CRICKET SERIES',
+        venue: $('pVenue').value.trim() || 'International Cricket Stadium',
+        battingTeam: { name: $('pBatName').value.trim() || 'Team A', code: $('pBatCode').value.trim() || 'TMA' },
+        bowlingTeam: { name: $('pBowlName').value.trim() || 'Team B', code: $('pBowlCode').value.trim() || 'TMB' },
+        poll: $('pPollQ').value.trim() ? { question: $('pPollQ').value.trim() } : undefined,
+        ticker: $('pTicker').value.trim() || undefined
+      });
+      $('opsBox').textContent = r.ok ? 'Custom parameterized match launched live!' : JSON.stringify(r);
+      refreshMeta();
+    }
+
+    async function releaseAuto() {
+      $('schedBox').textContent = 'Releasing manual lock -> returning to 100% autonomous mode...';
+      const r = await post('/api/manager/autonomous');
+      $('schedBox').textContent = JSON.stringify(r.scheduler || r, null, 2);
+      loadManagerMatches();
+      refreshMeta();
+    }
+
     function connect() {
       const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
       ws.onmessage = (e) => { try { const msg = JSON.parse(e.data); if (msg.type === 'state') render(msg.data); } catch (_) {} };
@@ -314,6 +417,7 @@
     connect();
     fetch('/api/state').then((r) => r.json()).then(render).catch(() => {});
     refreshMeta();
+    loadManagerMatches();
     setInterval(refreshMeta, 15000);
   </script>
 </body>

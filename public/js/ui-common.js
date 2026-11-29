@@ -1,7 +1,9 @@
 // Shared helpers for broadcast views: WebSocket sync, flags, avatars, ball chips, fit-to-screen stage.
 (function () {
-  const FLAGS = { PAK: 'pk', PAKISTAN: 'pk', SL: 'lk', SRI: 'lk', LANKA: 'lk', IND: 'in', INDIA: 'in', AUS: 'au', AUSTRALIA: 'au',
-    ENG: 'gb', ENGLAND: 'gb', SA: 'za', SOUTH: 'za', NZ: 'nz', ZEALAND: 'nz', BAN: 'bd', BANGLADESH: 'bd', AFG: 'af', AFGHANISTAN: 'af' };
+  const FLAGS = { PAK: 'pk', PAKISTAN: 'pk', PAKA: 'pk', SL: 'lk', SLA: 'lk', SRI: 'lk', LANKA: 'lk', IND: 'in', INDIA: 'in', AUS: 'au', AUSTRALIA: 'au',
+    ENG: 'gb', ENGLAND: 'gb', SA: 'za', RSA: 'za', SOUTH: 'za', NZ: 'nz', ZEALAND: 'nz', BAN: 'bd', BANGLADESH: 'bd', AFG: 'af', AFGHANISTAN: 'af',
+    WI: 'jm', WEST: 'jm', IRE: 'ie', IRELAND: 'ie', ZIM: 'zw', ZIMBABWE: 'zw', NED: 'nl', NETHERLANDS: 'nl', USA: 'us', UAE: 'ae', OMA: 'om', OMAN: 'om',
+    NEP: 'np', NEPAL: 'np', NAM: 'na', NAMIBIA: 'na', CAN: 'ca', CANADA: 'ca', HK: 'hk' };
   function flagFor(team) {
     if (!team) return null;
     const hay = `${team.code || ''} ${team.name || ''}`.toUpperCase().split(/[\s-]+/);
