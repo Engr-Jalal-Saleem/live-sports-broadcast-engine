@@ -34,6 +34,7 @@ const commentaryEngine = new AICommentaryEngine();
 const stateManager = new MatchStateManager(commentaryEngine);
 const cricketFeed = new HybridCricketFeed(stateManager);
 const audioMixer = new BroadcastAudioMixer();
+commentaryEngine.attachAudioMixer(audioMixer);
 const rtmpStreamer = new CloudRTMPStreamer(PORT, { audioMixer, commentary: commentaryEngine });
 const chatPoller = new YouTubeChatPoller({ stateManager });
 const publishingPackager = new PublishingPackager();
