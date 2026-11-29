@@ -3,8 +3,9 @@ const { SportMonksProvider } = require('./providers/sportMonks');
 const { RapidApiCricbuzzProvider } = require('./providers/rapidApiCricbuzz');
 const { CricketDataProvider } = require('./providers/cricketData');
 const { PublicMatchCenterProvider } = require('./providers/publicMatchCenter');
+const { CricbuzzWebProvider } = require('./providers/cricbuzzWeb');
 
-const AUTO_ORDER = ['entitysport', 'sportmonks', 'rapidapi-cricbuzz', 'cricketdata', 'public'];
+const AUTO_ORDER = ['entitysport', 'sportmonks', 'rapidapi-cricbuzz', 'cricketdata', 'cricbuzz-web', 'public'];
 const VALID_MODES = ['manual', 'simulator', 'api', 'auto', 'live', 'public'];
 
 class HybridCricketFeed {
@@ -37,6 +38,7 @@ class HybridCricketFeed {
       sportmonks: new SportMonksProvider({ env: this.env, fetchImpl: this.fetchImpl }),
       'rapidapi-cricbuzz': new RapidApiCricbuzzProvider({ env: this.env, fetchImpl: this.fetchImpl }),
       cricketdata: new CricketDataProvider({ env: this.env, fetchImpl: this.fetchImpl }),
+      'cricbuzz-web': new CricbuzzWebProvider({ env: this.env, fetchImpl: this.fetchImpl }),
       public: new PublicMatchCenterProvider({ env: this.env, fetchImpl: this.fetchImpl })
     };
 
