@@ -140,7 +140,8 @@ class MatchManager {
     };
 
     if (this.autoRunner) {
-      this.autoRunner.setManualLock(Boolean(lock));
+      this.autoRunner.setManualLock(false);
+      if (lock) this.autoRunner.setEnabled(false);
       this.autoRunner.activeMatchId = String(matchId);
     }
 
